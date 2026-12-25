@@ -154,6 +154,8 @@ function threat(u: BattleUnit): number {
 const BOSS_BUDGET = 1.05;
 /** Menace d'un soldat de niveau 1 bien équipé, mesurée en simulation : l'unité de mesure du budget. */
 const THREAT_PER_SOLDIER = 164;
+/** Niveau où l'équipement attendu du joueur atteint son plein ; plus tôt, le premier boss devient un mur de farm. */
+const FULL_GEAR_LEVEL = 14;
 
 /**
  * Budget de menace d'un niveau : la force qu'on attend du joueur à ce stade, et non une courbe arbitraire.
@@ -165,7 +167,7 @@ export function threatBudget(level: number): number {
   const squad = 3 + (3 * Math.min(level, 25)) / 25;
   const soldier = levelMult(1 + 0.72 * (level - 1));
   // L'escouade de départ n'a que des armes communes : son retard est comblé sur les premiers niveaux
-  const gear = 0.14 + 0.44 * Math.min(1, (level - 1) / 10);
+  const gear = 0.14 + 0.44 * Math.min(1, (level - 1) / (FULL_GEAR_LEVEL - 1));
   return THREAT_PER_SOLDIER * squad * soldier * gear;
 }
 
