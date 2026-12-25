@@ -27,7 +27,7 @@ const TEMPLATES: Template[] = [
   { id: 'grunt', name: 'Fantassin', hp: 80, power: 1, speed: 64, armor: 0, weapon: 'pistol', minLevel: 1, weight: 40, uniform: '#8a3b3b', helmet: '#4a1f1f' },
   { id: 'stabber', name: 'Coupe-jarret', hp: 60, power: 1.1, speed: 90, armor: 0, weapon: 'knife', minLevel: 2, weight: 20, uniform: '#7a4a2a', helmet: '#3a2a1a' },
   { id: 'brute', name: 'Brute', hp: 160, power: 1, speed: 50, armor: 10, weapon: 'axe', minLevel: 3, weight: 15, uniform: '#5a3a3a', helmet: '#2f2f35' },
-  { id: 'sniper', name: "Tireur d'élite", hp: 50, power: 0.7, speed: 55, armor: 0, weapon: 'sniper', minLevel: 4, weight: 10, uniform: '#5a2a4a', helmet: '#2a1a2a' },
+  { id: 'sniper', name: "Tireur d'élite", hp: 50, power: 0.7, speed: 55, armor: 0, weapon: 'sniper', minLevel: 4, weight: 10, uniform: '#5a2a4a', helmet: '#2a1a2a', threatMult: 1.3 },
   { id: 'gunner', name: 'Mitrailleur', hp: 100, power: 0.9, speed: 55, armor: 5, weapon: 'rifle', minLevel: 5, weight: 18, uniform: '#8a5a2a', helmet: '#4a3a1a' },
   { id: 'rocket', name: 'Lance-roquettes', hp: 90, power: 0.6, speed: 52, armor: 0, weapon: 'bazooka', minLevel: 7, weight: 8, uniform: '#6a2a2a', helmet: '#1f1f1f' },
   // Ennemis de milieu de partie : un soigneur à abattre en priorité, et un tireur à zone
@@ -156,6 +156,12 @@ const BOSS_BUDGET = 1.05;
 const THREAT_PER_SOLDIER = 164;
 /** Niveau où l'équipement attendu du joueur atteint son plein ; plus tôt, le premier boss devient un mur de farm. */
 const FULL_GEAR_LEVEL = 14;
+/** Niveaux de soldat gagnés par niveau de campagne. */
+const SOLDIER_PACE = 0.72;
+/** Du niveau 15 au 20, les soldats progressent moins vite : sans ce ralentissement, les niveaux 15, 16 et 19 obligent à farmer. */
+const SLOW_START = 14;
+const SLOW_LEVELS = 6;
+const SLOW_PACE = 0.42;
 
 /**
  * Budget de menace d'un niveau : la force qu'on attend du joueur à ce stade, et non une courbe arbitraire.
@@ -165,7 +171,8 @@ const FULL_GEAR_LEVEL = 14;
  */
 export function threatBudget(level: number): number {
   const squad = 3 + (3 * Math.min(level, 25)) / 25;
-  const soldier = levelMult(1 + 0.72 * (level - 1));
+  const slowed = Math.min(SLOW_LEVELS, Math.max(0, level - SLOW_START));
+  const soldier = levelMult(1 + SOLDIER_PACE * (level - 1 - slowed) + SLOW_PACE * slowed);
   // L'escouade de départ n'a que des armes communes : son retard est comblé sur les premiers niveaux
   const gear = 0.14 + 0.44 * Math.min(1, (level - 1) / (FULL_GEAR_LEVEL - 1));
   return THREAT_PER_SOLDIER * squad * soldier * gear;
