@@ -44,6 +44,7 @@ Un tutoriel guide la première partie, du premier tirage à la première victoir
 
 ## 7. Progression
 - La campagne débloque une mécanique à la fois (liste `UNLOCKS` de `data.ts`), jusqu'à la Forge mythique au niveau 30.
+- Un niveau de campagne rejoué rapporte 40 % de l'XP de sa première victoire (`REPLAY_XP`).
 - Objectifs uniques à réclamer au QG, coffres d'étoiles, jauge de butin.
 - Filet de sécurité : 2 tirages offerts à un joueur sans soldat ni or.
 
@@ -64,4 +65,3 @@ Une seule monnaie, l'or, et des tirages gratuits. Aucun paiement réel dans le c
 - Son : le combat doit-il rester muet ? Une musique est-elle voulue ?
 - Orientation paysage sur téléphone et installation sur l'écran d'accueil : souhaitées ou non ?
 - Prochaines fonctionnalités et priorités.
-- **Écart relevé** : l'Aide annonce 50 % de l'XP pour un niveau de campagne rejoué, le code en donne 40 % (`REPLAY_XP`). Quelle valeur est la bonne ?

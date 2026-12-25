@@ -1,6 +1,6 @@
 import { BOSS_EVERY, campaignEnemyCount, DAILY_MODIFIERS, ELITE_AFFIXES, eliteCount, ENEMY_TEMPLATES, specialDesc, TOWER_CURSE_EVERY, TOWER_CURSES, towerLevel } from '../game/enemies';
 import { BIOMES, CHAPTER_SIZE } from '../game/biomes';
-import { TOWER_LEGENDARY_EVERY, TOWER_MYTHIC_EVERY, towerGold } from '../game/combat';
+import { REPLAY_XP, TOWER_LEGENDARY_EVERY, TOWER_MYTHIC_EVERY, towerGold } from '../game/combat';
 import { FIRST_PULL_RARITY } from '../game/roster';
 import { BOON_CHOICES, GREED_BONUS, MAX_MERCS, SURVIVAL_BOONS } from '../game/survival';
 import { TRAITS } from '../game/traits';
@@ -281,7 +281,8 @@ function sections(st: GameState): Section[] {
             list(
               'Victoire : toute l’escouade gagne la même XP, soldats tombés compris. Les pertes coûtent seulement des étoiles.',
               'Défaite : 40 % de l’XP normale pour les survivants (50 % à l’entraînement), rien pour les soldats tombés.',
-              'Niveau de campagne rejoué ou vague de survie : 50 % de l’XP d’un niveau équivalent.',
+              `Niveau de campagne rejoué : ${Math.round(REPLAY_XP * 100)} % de l’XP de sa première victoire.`,
+              'Vague de survie : 50 % de l’XP d’un niveau équivalent.',
               `Entraînement : ${TRAINING_PER_SOLDIER} gratuits par soldat, puis payants selon son niveau.`,
             ),
           ],
