@@ -83,7 +83,7 @@ export function openBattle(title: string, units: BattleUnit[], result: BattleRes
 
   // ---------- Répliques ----------
   // Une bulle par soldat toutes les 2,5 s de combat au plus, et une à la fois toutes les 0,8 s : du sel, pas du bruit
-  const lastSaid = new Array<number>(units.length).fill(-Infinity);
+  const lastSaid = units.map(() => -Infinity);
   let lastAny = -Infinity;
   const pickLine = (lines: readonly string[]) => lines[Math.floor(Math.random() * lines.length)];
   function say(i: number, line: string | undefined, force = false): void {

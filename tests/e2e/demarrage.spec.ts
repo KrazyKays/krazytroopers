@@ -1,0 +1,57 @@
+import { type Page, expect, test } from '@playwright/test';
+import { createInitialState } from '../../src/game/state';
+
+/** Relève toute erreur console ou exception JS pendant le test. */
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+/** Partie sans tutoriel : il bloque la navigation libre entre les onglets. */
+async function skipTutorial(page: Page): Promise<void> {
+  const save = JSON.stringify({ ...createInitialState(), tutorial: null });
+  await page.addInitScript((s) => localStorage.setItem('krazy-troopers-save-v1', s), save);
+}
+
+test('une nouvelle partie démarre sur le tutoriel, sans erreur console', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await page.goto('./');
+  await expect(page.getByText('Bienvenue, commandant !')).toBeVisible();
+  await expect(page.locator('#debug')).toHaveCount(0);
+  await page.screenshot({ path: `test-results/captures/${info.project.name}-accueil.png` });
+  expect(errors).toEqual([]);
+});
+
+test('chaque onglet s’ouvre sans erreur et les Options affichent la version', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await skipTutorial(page);
+  await page.goto('./');
+  for (const tab of ['QG', 'Combat', 'Soldats', 'Armes', 'Tirages', 'Aide', 'Options']) {
+    await page.locator('.nav-item', { hasText: tab }).click();
+    await expect(page.getByRole('heading', { level: 1, name: tab })).toBeVisible();
+  }
+  const version = page.getByText(/^Version [0-9a-f]{7}$/);
+  await version.scrollIntoViewIfNeeded();
+  await expect(version).toBeInViewport();
+  await page.screenshot({ path: `test-results/captures/${info.project.name}-options.png` });
+  expect(errors).toEqual([]);
+});
+
+test('?debug=1 affiche les erreurs et copie le rapport, même pendant le tutoriel', async ({ page, context }, info) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('./?debug=1');
+  await expect(page.locator('#debug')).toContainText('FPS');
+  await page.evaluate(() => {
+    setTimeout(() => {
+      throw new Error('erreur de test');
+    });
+  });
+  await expect(page.locator('#debug')).toContainText('erreur de test');
+  await page.getByRole('button', { name: 'Copier le rapport' }).click();
+  await expect(page.getByRole('button', { name: 'Copié !' })).toBeVisible();
+  const report = await page.evaluate(() => navigator.clipboard.readText());
+  expect(report).toMatch(/^Krazy Troopers [0-9a-f]{7}\nAppareil : .+\nÉcran : \d+×\d+ @[\d.]+x\nErreurs \(1\) :\n- .*erreur de test/);
+  await page.screenshot({ path: `test-results/captures/${info.project.name}-debug.png` });
+});

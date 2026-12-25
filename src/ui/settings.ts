@@ -96,5 +96,6 @@ export function renderSettings(): HTMLElement {
         fileInput,
       ),
     ),
+    h('p', { class: 'muted small' }, `Version ${__APP_VERSION__}`),
   );
 }
