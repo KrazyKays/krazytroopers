@@ -30,6 +30,7 @@ Un tutoriel guide la première partie, du premier tirage à la première victoir
 - Arène vue de côté, simulation à pas fixe de 0,1 s, 120 s au maximum (au-delà : défaite). Résultat déterminé par une graine, calculé avant l'affichage.
 - Chaque soldat vise l'ennemi le plus proche ; tactique et position modifient ce comportement.
 - Ennemis : troupes de plus en plus variées, élites à affixe, boss tous les 5 niveaux.
+- La force ennemie suit l'équipement attendu du joueur, qui monte progressivement jusqu'au niveau 14 (`FULL_GEAR_LEVEL`).
 
 ## 6. Modes
 | Mode | Déblocage (niveau de campagne) | Principe |

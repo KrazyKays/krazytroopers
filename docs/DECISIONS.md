@@ -10,3 +10,4 @@ Une ligne par décision non triviale : `AAAA-MM-JJ — décision — raison`. Le
 - 2026-12-25 — Budget JS initial fixé à 150 Ko gzip (68 Ko ce jour) — repère pour détecter une dépendance trop lourde, pas une limite technique.
 - 2026-12-25 — Clés `localStorage` existantes (`krazy-troopers-*`) inchangées, nouvelles clés préfixées `krazytroopers-` — tous les jeux partagent l'origine krazykays.github.io ; renommer ferait perdre les sauvegardes.
 - 2026-12-25 — XP d'un niveau de campagne rejoué : 40 %, l'Aide (qui annonçait 50 %) est alignée sur le jeu — l'équilibrage actuel est conservé.
+- 2026-12-25 — Montée en force des ennemis étalée jusqu'au niveau 14 au lieu de 11 — le niveau 5 demandait 22 à 30 combats au bot (médianes par profil), 3 à 10 désormais ; écartés : boss 5 affaibli (déplace le mur aux niveaux 7-8) et XP de rejeu à 60 % (peu d'effet). Pics restants aux niveaux 8, 15, 16 et 19.
