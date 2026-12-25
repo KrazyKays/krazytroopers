@@ -155,9 +155,12 @@ export function campaignGold(level: number, firstClear: boolean): number {
   return firstClear ? 30 + 10 * level : Math.round(8 + level / 2);
 }
 
+/** Or ajouté au défi du jour par jour consécutif. */
+export const DAILY_STREAK_GOLD = 15;
+
 /** Récompense du défi du jour ; la série de jours consécutifs ajoute un bonus, plafonné à une semaine. */
 export function dailyGold(level: number, streak: number): number {
-  return 40 + 8 * level + 15 * Math.min(Math.max(streak - 1, 0), 6);
+  return 40 + 8 * level + DAILY_STREAK_GOLD * Math.min(Math.max(streak - 1, 0), 6);
 }
 
 /** Or d'un étage de la Tour franchi pour la première fois. */
