@@ -1,3 +1,4 @@
+import './debug';
 import './style.css';
 import { dailyDone } from './game/combat';
 import { claimableGoals } from './game/goals';

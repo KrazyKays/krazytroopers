@@ -237,7 +237,7 @@ const locked = (st: GameState): UnlockId | null => {
 
 // Retire les soldats morts ou devenus inéligibles : la sélection survit ainsi d'un combat à l'autre
 function pruneSelection(st: GameState): void {
-  for (const id of [...selected]) {
+  for (const id of selected) {
     const s = st.soldiers.find((x) => x.id === id);
     if (!s || !eligible(s)) selected.delete(id);
   }

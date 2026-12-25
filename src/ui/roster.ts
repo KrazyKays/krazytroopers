@@ -85,7 +85,7 @@ export function renderRoster(): HTMLElement {
     );
   }
   const ids = new Set(st.soldiers.map((s) => s.id));
-  for (const id of [...selected]) if (!ids.has(id)) selected.delete(id);
+  for (const id of selected) if (!ids.has(id)) selected.delete(id);
   const picked = st.soldiers.filter((s) => selected.has(s.id));
   const pending = st.soldiers.reduce((n, s) => n + s.picksLeft, 0);
   const firstPending = sortSquad(st, getSquadSort()).find((s) => s.picksLeft > 0);

@@ -130,8 +130,8 @@ export function simulate(units: BattleUnit[], seed: number): BattleResult {
   const y = new Float64Array(n);
   const hp = new Float64Array(n);
   const cd = new Float64Array(n);
-  const secondWindUsed = new Array<boolean>(n).fill(false);
-  const killCount = new Array<number>(n).fill(0);
+  const secondWindUsed = units.map(() => false);
+  const killCount = units.map(() => 0);
   const totalDealt = new Float64Array(n);
   const totalTaken = new Float64Array(n);
   const totalHealed = new Float64Array(n);
@@ -140,7 +140,7 @@ export function simulate(units: BattleUnit[], seed: number): BattleResult {
   const mineCd = units.map((u) => u.mines?.every ?? 0);
   const mines: { x: number; y: number; team: Team; owner: number; dmg: number; r: number }[] = [];
   const banners = units.map((u, i) => (u.banner ? i : -1)).filter((i) => i >= 0);
-  const aura = new Array<boolean>(n).fill(false);
+  const aura = units.map(() => false);
   // Unités au sol encore ciblables, par camp : la mêlée ne vise les volants qu'une fois le sol nettoyé
   const ground: Record<Team, number> = { ally: 0, enemy: 0 };
 

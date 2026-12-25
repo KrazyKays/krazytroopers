@@ -198,7 +198,7 @@ export function renderArsenal(): HTMLElement {
   const free = st.weapons.length - owners.size;
   const sellable = sellableWeapons();
   const sellableUids = new Set(sellable.map((w) => w.uid));
-  for (const uid of [...selected]) if (!sellableUids.has(uid)) selected.delete(uid);
+  for (const uid of selected) if (!sellableUids.has(uid)) selected.delete(uid);
 
   const sorted = [...st.weapons].sort(
     (a, b) => RARITY_ORDER.indexOf(WEAPONS_BY_ID[b.defId].rarity) - RARITY_ORDER.indexOf(WEAPONS_BY_ID[a.defId].rarity) || (b.plus ?? 0) - (a.plus ?? 0) || a.defId.localeCompare(b.defId),
