@@ -17,6 +17,7 @@ import {
   launchBattle,
   launchFodder,
   launchSimulation,
+  DAILY_STREAK_GOLD,
   REPLAY_XP,
   squadStats,
   starGold,
@@ -486,7 +487,7 @@ function dailyInfo(st: GameState): HTMLElement {
     done
       ? h('p', { class: 'note note-good' }, `Défi déjà tenté. Revenez demain${st.dailyStreak > 0 ? ` pour prolonger votre série (${st.dailyStreak} jour${st.dailyStreak > 1 ? 's' : ''})` : ''} !`)
       : rewards(`🪙 ${fmt(dailyGold(level, streakNext))} or`, streakNext % DAILY_PULL_EVERY === 0 && '🎟️ 1 tirage', '🔫 arme de boss', `✨ ${fmt(campaignXp(level))} XP`),
-    h('p', { class: 'muted small' }, `Une seule tentative par jour. Série : ${st.dailyStreak} jour${st.dailyStreak > 1 ? 's' : ''} (+20 or par jour consécutif, jusqu'à 7 ; 1 tirage gratuit toutes les ${DAILY_PULL_EVERY} victoires d'affilée). Une défaite remet la série à zéro et coûte un soldat, à choisir parmi les tombés.`),
+    h('p', { class: 'muted small' }, `Une seule tentative par jour. Série : ${st.dailyStreak} jour${st.dailyStreak > 1 ? 's' : ''} (+${DAILY_STREAK_GOLD} or par jour consécutif, jusqu'à 7 ; 1 tirage gratuit toutes les ${DAILY_PULL_EVERY} victoires d'affilée). Une défaite remet la série à zéro et coûte un soldat, à choisir parmi les tombés.`),
   );
 }
 
