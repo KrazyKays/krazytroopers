@@ -36,7 +36,7 @@ const TEMPLATES: Template[] = [
   // Fin de partie : chaque troupe impose une réponse (tireurs contre les drones, pas de zone contre l'étendard…)
   { id: 'deminer', name: 'Démineur', hp: 90, power: 0.7, speed: 62, armor: 5, weapon: 'pistol', minLevel: 22, weight: 7, uniform: '#5a5a2a', helmet: '#c8a83a', special: { mines: { every: 3.5, dmg: 3, r: 42 } }, threatMult: 1.25 },
   { id: 'drone', name: 'Drone', hp: 55, power: 0.85, speed: 95, armor: 0, weapon: 'smg', minLevel: 25, weight: 8, uniform: '#3a3f46', helmet: '#9aa4ae', special: { flying: true }, threatMult: 1.3, scale: 0.85 },
-  { id: 'banner', name: 'Porte-étendard', hp: 140, power: 0.6, speed: 55, armor: 10, weapon: 'spear', minLevel: 28, weight: 5, uniform: '#7a1f3a', helmet: '#e0b03a', special: { banner: true }, threatMult: 1.5 },
+  { id: 'banner', name: 'Porte-étendard', hp: 140, power: 0.6, speed: 55, armor: 10, weapon: 'spear', minLevel: 28, weight: 5, uniform: '#7a1f3a', helmet: '#e0b03a', special: { banner: true }, threatMult: 2.5 },
   { id: 'stalker', name: 'Camoufleur', hp: 70, power: 1.2, speed: 78, armor: 0, weapon: 'revolver', minLevel: 32, weight: 7, uniform: '#2f3a2a', helmet: '#4a5a3a', special: { stealth: true }, threatMult: 1.2 },
 ];
 
@@ -150,8 +150,6 @@ function threat(u: BattleUnit): number {
   return Math.sqrt(s.maxHp * (1 + s.armor / 100) * offense) * (u.threatMult ?? 1);
 }
 
-/** Les boss restent un cran au-dessus des niveaux qui les entourent. */
-const BOSS_BUDGET = 1.05;
 /** Menace d'un soldat de niveau 1 bien équipé, mesurée en simulation : l'unité de mesure du budget. */
 const THREAT_PER_SOLDIER = 164;
 /** Niveau où l'équipement attendu du joueur atteint son plein ; plus tôt, le premier boss devient un mur de farm. */
@@ -182,9 +180,9 @@ export function threatBudget(level: number): number {
  * Recale une armée sur le budget de son niveau. Sans cela, un ennemi de plus ou un tirage riche en Brutes
  * crée un mur isolé : la composition doit changer la manière de jouer un combat, pas sa difficulté.
  */
-function fitToBudget(units: BattleUnit[], level: number, bossLevel: boolean): BattleUnit[] {
+function fitToBudget(units: BattleUnit[], level: number): BattleUnit[] {
   const total = units.reduce((sum, u) => sum + threat(u), 0);
-  const k = (threatBudget(level) * (bossLevel ? BOSS_BUDGET : 1)) / total;
+  const k = threatBudget(level) / total;
   for (const u of units) {
     u.stats.maxHp *= k;
     u.stats.damage *= k;
@@ -204,7 +202,7 @@ function army(level: number, count: number, bosses: number, rng: Rng, mods: Army
 }
 
 export function buildCampaignEnemies(level: number): BattleUnit[] {
-  return fitToBudget(army(level, campaignEnemyCount(level), isBossLevel(level) ? 1 : 0, mulberry32(level * 7919 + 13), {}, undefined, eliteCount(level)), level, isBossLevel(level));
+  return fitToBudget(army(level, campaignEnemyCount(level), isBossLevel(level) ? 1 : 0, mulberry32(level * 7919 + 13), {}, undefined, eliteCount(level)), level);
 }
 
 function makeBoss(level: number, index: number, m: number, mods: ArmyMods = {}): BattleUnit {
@@ -261,7 +259,7 @@ export function dailyLevel(campaignLevel: number): number {
 
 /** Ennemis du défi : identiques pour toute la journée, quel que soit le nombre d'estimations. */
 export function buildDailyEnemies(key: string, level: number): BattleUnit[] {
-  return fitToBudget(dailyArmy(key, level), level, false);
+  return fitToBudget(dailyArmy(key, level), level);
 }
 
 function dailyArmy(key: string, level: number): BattleUnit[] {
@@ -298,7 +296,7 @@ export function survivalWaveLevel(wave: number, campaignLevel: number): number {
 /** Une vague sur 5 est menée par un boss. */
 export function buildSurvivalEnemies(wave: number, campaignLevel: number, rng: Rng): BattleUnit[] {
   const level = survivalWaveLevel(wave, campaignLevel);
-  return fitToBudget(army(level, campaignEnemyCount(level), isBossLevel(wave) ? 1 : 0, rng, {}, undefined, eliteCount(level)), level, isBossLevel(wave));
+  return fitToBudget(army(level, campaignEnemyCount(level), isBossLevel(wave) ? 1 : 0, rng, {}, undefined, eliteCount(level)), level);
 }
 
 // ---------- Chair à canon ----------
@@ -457,7 +455,7 @@ export function buildTowerEnemies(floor: number): BattleUnit[] {
   const rng = mulberry32(floor * 104729 + 7);
   const count = Math.min(24, campaignEnemyCount(level) + curses.reduce((n, c) => n + (c.extra ?? 0), 0));
   const elites = Math.min(count, eliteCount(level) + curses.reduce((n, c) => n + (c.elites ?? 0), 0));
-  const units = fitToBudget(army(level, count, isTowerBoss(floor) ? 1 : 0, rng, {}, undefined, elites), level, isTowerBoss(floor));
+  const units = fitToBudget(army(level, count, isTowerBoss(floor) ? 1 : 0, rng, {}, undefined, elites), level);
   for (const c of curses) if (c.enemy) for (const u of units) c.enemy(u.stats);
   return units;
 }
