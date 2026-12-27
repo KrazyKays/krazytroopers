@@ -1,13 +1,15 @@
 import type { BattleRequest } from './combat';
 import { MAX_LEVEL, PULL_COST, WEAPON_PULL_COST } from './data';
 import { bestEquipment } from './equip';
+import { doctrineOf } from './enemies';
 import { claimableGoals } from './goals';
 import { isUnlocked, squadMax } from './progress';
 import { barracksCap } from './roster';
-import type { GameState } from './types';
+import type { GameState, TacticId } from './types';
 
 export type DefeatAdvice =
   | { id: 'engage' | 'weapon' | 'recruit' | 'goal' | 'armory' | 'training' }
+  | { id: 'tactic'; tactic: TacticId }
   | { id: 'replay'; level: number };
 
 /**
@@ -20,6 +22,8 @@ export function defeatAdvice(st: GameState, lost: BattleRequest): DefeatAdvice |
   const engaged = st.soldiers.filter((s) => squad.includes(s.id));
   const max = squadMax(st);
   if (engaged.length < max && st.soldiers.length > engaged.length) return { id: 'engage' };
+  const counter = lost.mode === 'campaign' ? doctrineOf(lost.level)?.counter : undefined;
+  if (counter && counter !== st.tactic) return { id: 'tactic', tactic: counter };
   if (bestEquipment(st, { ...lost, squad }).length > 0) return { id: 'weapon' };
   const canRecruit = st.freePulls > 0 || st.gold >= PULL_COST;
   if (engaged.length < max && canRecruit && st.soldiers.length < barracksCap(st)) return { id: 'recruit' };

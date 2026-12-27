@@ -9,6 +9,8 @@ import {
   buildSimulationEnemies,
   buildSurvivalEnemies,
   buildTrainingEnemies,
+  COUNTER_BONUS,
+  doctrineOf,
   colossusMaxHp,
   dailyKey,
   dailyLevel,
@@ -325,6 +327,12 @@ function setupBattle(st: GameState, req: BattleRequest): Setup | string {
     return { squad, allies, enemies: () => buildDailyEnemies(key, level), level };
   }
   if (req.level < 1 || req.level > st.campaignLevel + 1) return "Ce niveau n'est pas débloqué.";
+  if (doctrineOf(req.level)?.counter === activeTactic(st).id) {
+    for (const u of allies) {
+      u.stats.maxHp *= 1 + COUNTER_BONUS;
+      u.stats.damage *= 1 + COUNTER_BONUS;
+    }
+  }
   return { squad, allies, enemies: () => buildCampaignEnemies(req.level), level: req.level };
 }
 

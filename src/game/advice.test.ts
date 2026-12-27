@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { defeatAdvice } from './advice';
 import { MAX_LEVEL } from './data';
 import { GOALS } from './goals';
+import { doctrineOf } from './enemies';
 import { mulberry32 } from './rng';
 import { createSoldier } from './roster';
 import { createInitialState } from './state';
@@ -11,7 +12,11 @@ describe('conseil après une défaite', () => {
   let st: GameState;
   let squad: string[];
 
-  const advise = (ids: string[], level = st.campaignLevel + 1) => defeatAdvice(st, { mode: 'campaign', squad: ids, level });
+  /** Conseil avec la bonne tactique déjà choisie, pour observer les suivants. */
+  const advise = (ids: string[], level = st.campaignLevel + 1) => {
+    st.tactic = doctrineOf(level)?.counter ?? 'balanced';
+    return defeatAdvice(st, { mode: 'campaign', squad: ids, level });
+  };
 
   const addSoldier = (defId: string | null): Soldier => {
     const s = createSoldier(st, 'common', mulberry32(st.nextId));
@@ -36,6 +41,12 @@ describe('conseil après une défaite', () => {
   it('propose d’abord d’engager un soldat resté à la caserne', () => {
     st.gold = 1000;
     expect(advise(squad.slice(0, 2))).toEqual({ id: 'engage' });
+  });
+
+  it('propose la tactique que craint l’armée perdue, en campagne seulement', () => {
+    expect(defeatAdvice(st, { mode: 'campaign', squad, level: 3 })).toEqual({ id: 'tactic', tactic: doctrineOf(3)!.counter });
+    expect(defeatAdvice(st, { mode: 'campaign', squad, level: 2 })?.id).not.toBe('tactic');
+    expect(defeatAdvice(st, { mode: 'tower', squad })?.id).not.toBe('tactic');
   });
 
   it('signale une arme libre qui renforcerait l’escouade', () => {

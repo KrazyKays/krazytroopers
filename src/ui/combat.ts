@@ -40,6 +40,8 @@ import {
   dailyKey,
   dailyLevel,
   dailyModifier,
+  COUNTER_BONUS,
+  doctrineOf,
   isBossLevel,
   previewCampaign,
   previewUnits,
@@ -58,7 +60,7 @@ import {
 } from '../game/enemies';
 import { isUnlocked, squadMax, unlockLevel } from '../game/progress';
 import { sortSquad, trainingCost } from '../game/roster';
-import { activeTactic, synergyStatus, TACTICS } from '../game/squad';
+import { activeTactic, synergyStatus, TACTICS, TACTICS_BY_ID } from '../game/squad';
 import { getState, mutate, refresh } from '../game/state';
 import { weaponForSoldier } from '../game/stats';
 import type { GameState, Soldier } from '../game/types';
@@ -395,6 +397,10 @@ function adviceAction(lost: BattleRequest): AdviceAction | null {
   switch (advice?.id) {
     case 'engage':
       return { text: 'Il reste une place dans votre escouade et un soldat attend à la caserne.', label: 'Compléter l’escouade', run: () => { fillSquad(); refresh(); } };
+    case 'tactic': {
+      const { icon, name } = TACTICS_BY_ID[advice.tactic];
+      return { text: `Cette armée craint la tactique « ${name} ».`, label: `${icon} Passer en ${name}`, run: () => mutate((g) => { g.tactic = advice.tactic; }) };
+    }
     case 'weapon':
       return { text: 'Votre arsenal contient de quoi mieux équiper votre escouade.', label: 'Équiper au mieux', run: () => equipSquad(lost) };
     case 'recruit':
@@ -658,6 +664,14 @@ function trainingInfo(st: GameState): HTMLElement {
   );
 }
 
+/** Style de l'armée et tactique qui la contre. */
+function doctrineLine(level: number): HTMLElement | false {
+  const d = doctrineOf(level);
+  if (!d) return false;
+  const t = TACTICS_BY_ID[d.counter];
+  return h('p', { class: 'note small' }, h('b', null, `${d.icon} ${d.name}`), ` : ${d.desc} `, h('b', null, `Craint ${t.icon} ${t.name}`), ` (+${Math.round(COUNTER_BONUS * 100)} % PV et dégâts).`);
+}
+
 function campaignInfo(st: GameState, level: number): HTMLElement {
   const nextLevel = st.campaignLevel + 1;
   const prev = previewCampaign(level);
@@ -674,6 +688,7 @@ function campaignInfo(st: GameState, level: number): HTMLElement {
       h('div', { class: 'brief-stars' }, h('span', { class: 'muted small' }, 'Record'), stars(best, 3, 'stars-big')),
       level < nextLevel && h('button', { class: 'btn btn-small', onclick: () => { campaignPick = null; refresh(); } }, `Aller au niveau ${nextLevel} →`),
     ),
+    doctrineLine(level),
     enemyChips(prev),
     cleared
       ? rewards(`✨ ${fmt(campaignXp(level) * REPLAY_XP)} XP`, `🪙 ${fmt(campaignGold(level, false))} or`, lootLabel(st, LOOT_REPLAY), best < 3 && `⭐ +${fmt(starGold(level))} or par nouvelle étoile`)
@@ -714,9 +729,10 @@ function slots(st: GameState, squad: Soldier[], fixed: boolean): HTMLElement {
   );
 }
 
-function tacticPicker(st: GameState): HTMLElement | false {
+function tacticPicker(st: GameState, level: number): HTMLElement | false {
   if (!isUnlocked(st, 'tactics')) return false;
   const cur = activeTactic(st);
+  const counter = mode === 'campaign' ? doctrineOf(level)?.counter : undefined;
   return h(
     'div',
     { class: 'prep-block' },
@@ -724,7 +740,7 @@ function tacticPicker(st: GameState): HTMLElement | false {
     h(
       'div',
       { class: 'tactics' },
-      TACTICS.map((t) => h('button', { class: `tactic${t.id === cur.id ? ' active' : ''}`, title: t.desc, onclick: () => mutate((g) => { g.tactic = t.id; }) }, h('span', { class: 'tactic-icon' }, t.icon), h('b', null, t.name))),
+      TACTICS.map((t) => h('button', { class: `tactic${t.id === cur.id ? ' active' : ''}`, title: t.desc, onclick: () => mutate((g) => { g.tactic = t.id; }) }, h('span', { class: 'tactic-icon' }, t.icon), h('b', null, t.name), t.id === counter && h('span', { class: 'tag tag-accent' }, 'Forte ici'))),
     ),
     h('p', { class: 'muted small' }, cur.desc),
   );
@@ -841,7 +857,7 @@ export function renderCombat(): HTMLElement {
           '.',
         ),
       fee > 0 && h('p', { class: `note small${broke ? ' note-bad' : ''}` }, `Entraînement payant (${picked.filter(paidTraining).map((s) => s.name).join(', ')}) : ${fmt(fee)} or${broke ? ` — il manque ${fmt(fee - st.gold)} or` : ''}.`),
-      h('div', { class: 'prep-stack' }, tacticPicker(st), positionPanel(st, picked), synergyPanel(st, picked)),
+      h('div', { class: 'prep-stack' }, tacticPicker(st, level), positionPanel(st, picked), synergyPanel(st, picked)),
     );
 
   const picker =

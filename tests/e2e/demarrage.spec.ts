@@ -60,8 +60,8 @@ test('?debug=1 affiche les erreurs et copie le rapport, même pendant le tutorie
 
 test('une défaite rapporte de l’XP et mène au conseil le plus utile', async ({ page }, info) => {
   const errors = watchErrors(page);
-  // Trois recrues à mains nues au niveau 4, avec une quatrième place libre et de quoi recruter
-  const st = { ...createInitialState(), tutorial: null, campaignLevel: 3, gold: 200, freePulls: 0, weapons: [] };
+  // Trois recrues à mains nues au niveau 4, avec la bonne tactique, une quatrième place libre et de quoi recruter
+  const st = { ...createInitialState(), tutorial: null, campaignLevel: 3, tactic: 'assault' as const, gold: 200, freePulls: 0, weapons: [] };
   const rng = mulberry32(1);
   for (let i = 0; i < 3; i++) st.soldiers.push(createSoldier(st, 'common', rng));
   await page.addInitScript((s) => localStorage.setItem('krazy-troopers-save-v1', s), JSON.stringify(st));
@@ -107,5 +107,27 @@ test('l’escouade est reprise au retour dans le jeu et s’équipe en un geste'
   await page.locator('.slot').first().click();
   await page.locator('.mode-tab', { hasText: 'Campagne' }).click();
   await expect(names).toHaveText(composed);
+  expect(errors).toEqual([]);
+});
+
+test('le style de l’armée s’affiche et la défaite conseille la bonne tactique', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  // Niveau 9, troupe d'élite : trois recrues à mains nues perdent à coup sûr, places restantes sans remplaçant
+  const st = { ...createInitialState(), tutorial: null, campaignLevel: 8, gold: 0, freePulls: 0, weapons: [] };
+  const rng = mulberry32(1);
+  for (let i = 0; i < 3; i++) st.soldiers.push(createSoldier(st, 'common', rng));
+  await page.addInitScript((s) => localStorage.setItem('krazy-troopers-save-v1', s), JSON.stringify(st));
+  await page.goto('./');
+  await page.locator('.nav-item', { hasText: 'Combat' }).click();
+  await expect(page.getByText('Craint 🎯 Chasse aux blessés')).toBeVisible();
+  await expect(page.locator('.tactic', { hasText: 'Forte ici' })).toContainText('Chasse aux blessés');
+  await page.screenshot({ path: `test-results/captures/${info.project.name}-tactique.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Lancer le niveau 9' }).click();
+  await page.getByRole('button', { name: 'Passer' }).click();
+  // Nouveau niveau perdu : il faut d'abord désigner le soldat perdu
+  await page.locator('.battle-overlay .loss-choice').first().click();
+  await page.locator('.battle-overlay .btn-danger').click();
+  await page.getByRole('button', { name: 'Passer en Chasse aux blessés' }).click();
+  await expect(page.locator('.tactic.active')).toContainText('Chasse aux blessés');
   expect(errors).toEqual([]);
 });
