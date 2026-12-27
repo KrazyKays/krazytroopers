@@ -1,4 +1,4 @@
-import { BOSS_EVERY, campaignEnemyCount, DAILY_MODIFIERS, ELITE_AFFIXES, eliteCount, ENEMY_TEMPLATES, specialDesc, TOWER_CURSE_EVERY, TOWER_CURSES, towerLevel } from '../game/enemies';
+import { BOSS_EVERY, campaignEnemyCount, COUNTER_BONUS, DAILY_MODIFIERS, DOCTRINES, ELITE_AFFIXES, eliteCount, ENEMY_TEMPLATES, specialDesc, TOWER_CURSE_EVERY, TOWER_CURSES, towerLevel } from '../game/enemies';
 import { BIOMES, CHAPTER_SIZE } from '../game/biomes';
 import { DEFEAT_XP, REPLAY_XP, TOWER_LEGENDARY_EVERY, TOWER_MYTHIC_EVERY, towerGold } from '../game/combat';
 import { FIRST_PULL_RARITY } from '../game/roster';
@@ -50,7 +50,7 @@ import {
   WEAPON_PLUS_MATERIAL,
 } from '../game/data';
 import { unlockLevel } from '../game/progress';
-import { FAMILY_LABELS, POSITIONS, SYNERGIES, TACTICS, weaponFamily } from '../game/squad';
+import { FAMILY_LABELS, POSITIONS, SYNERGIES, TACTICS, TACTICS_BY_ID, weaponFamily } from '../game/squad';
 import { getState } from '../game/state';
 import { BASE_HP, BASE_SPEED } from '../game/stats';
 import type { GameState, UpgradeDef } from '../game/types';
@@ -376,6 +376,10 @@ function sections(st: GameState): Section[] {
         {
           title: 'Tactiques',
           body: [p('Une seule tactique s’applique à toute l’escouade, dans tous les modes de combat.'), list(...TACTICS.map((t) => [b(`${t.icon} ${t.name} : `), t.desc]))],
+        },
+        {
+          title: 'Styles d’armée',
+          body: [p(`Dès le niveau ${unlockLevel('tactics') + 1}, chaque armée de campagne a un style, affiché avant le combat. La tactique qu’il craint donne +${Math.round(COUNTER_BONUS * 100)} % de PV et de dégâts à votre escouade ; une autre n’est pas pénalisée. Les autres modes n’ont pas de style.`), list(...DOCTRINES.map((d) => [b(`${d.icon} ${d.name} : `), `${d.desc} Craint ${TACTICS_BY_ID[d.counter].name}.`]))],
         },
         {
           title: 'Positions',

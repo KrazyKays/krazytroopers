@@ -1,4 +1,4 @@
-import { estimateBattle, type BattleRequest } from './combat';
+import { isNotWorse, type BattleRequest } from './combat';
 import { FISTS } from './data';
 import { equipWeapon } from './roster';
 import { computeStats, powerScore, weaponForSoldier } from './stats';
@@ -7,8 +7,6 @@ import { resolveWeapon } from './weapons';
 
 /** Gain de puissance de l'escouade en dessous duquel on laisse les armes en place. */
 const MIN_GAIN = 0.05;
-/** Graine fixe : le conseil affiché et le bouton qui l'applique doivent arriver au même résultat. */
-const CHECK_SEED = 4242;
 
 export interface EquipChange {
   soldierId: string;
@@ -64,7 +62,5 @@ export function bestEquipment(st: GameState, req: BattleRequest): EquipChange[] 
   if (changes.length === 0) return [];
   const trial = { ...st, soldiers: st.soldiers.map((s) => ({ ...s })) };
   applyChanges(trial, changes);
-  const before = estimateBattle(st, req, undefined, CHECK_SEED);
-  const after = estimateBattle(trial, req, undefined, CHECK_SEED);
-  return before.ok && after.ok && after.wins < before.wins ? [] : changes;
+  return isNotWorse(st, trial, req) ? changes : [];
 }

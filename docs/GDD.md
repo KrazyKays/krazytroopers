@@ -30,6 +30,7 @@ Un tutoriel guide la première partie, du premier tirage à la première victoir
 ## 5. Combat
 - Arène vue de côté, simulation à pas fixe de 0,1 s, 120 s au maximum (au-delà : défaite). Résultat déterminé par une graine, calculé avant l'affichage.
 - Chaque soldat vise l'ennemi le plus proche ; tactique et position modifient ce comportement.
+- En campagne, dès le niveau 3, chaque armée a un style visible avant le combat, qui craint une tactique : Ruée → Rempart, Ligne de tir → Assaut, Troupe d'élite (et tous les boss) → Chasse aux blessés. La bonne tactique donne +8 % PV et dégâts (`COUNTER_BONUS`), un peu plus d'un niveau de soldat ; les autres ne sont pas pénalisées.
 - Ennemis : troupes de plus en plus variées, élites à affixe, boss tous les 5 niveaux.
 - La force ennemie suit l'équipement attendu du joueur, qui monte progressivement jusqu'au niveau 14 (`FULL_GEAR_LEVEL`).
 - Du niveau 15 au 20, elle monte moins vite, au rythme réel des soldats (`SLOW_PACE`), puis reprend sa pente.

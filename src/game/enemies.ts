@@ -2,7 +2,8 @@
 import { levelMult } from './stats';
 import { ARENA_W, BANNER_ARMOR, BANNER_DMG, type BattleUnit } from './battle';
 import { mulberry32, range, weightedPick, type Rng } from './rng';
-import type { CombatStats, SpriteLook, WeaponDef } from './types';
+import { unlockLevel } from './progress';
+import type { CombatStats, SpriteLook, TacticId, WeaponDef } from './types';
 
 interface Template {
   id: string;
@@ -72,6 +73,38 @@ export function campaignEnemyCount(level: number): number {
   return Math.min(2 + Math.floor(level * 0.55), 18);
 }
 
+// ---------- Styles d'armée ----------
+
+/** Style d'une armée de campagne : sa composition, et la tactique qui la prend en défaut. */
+export interface Doctrine {
+  id: 'rush' | 'fire' | 'elite';
+  name: string;
+  icon: string;
+  desc: string;
+  counter: TacticId;
+  /** Poids de tirage des troupes de mêlée et à distance. */
+  melee: number;
+  ranged: number;
+  /** Part de l'effectif normal : moins d'ennemis pour un même budget, donc plus forts. */
+  size: number;
+}
+
+export const DOCTRINES: readonly Doctrine[] = [
+  { id: 'rush', name: 'Ruée', icon: '🗡️', desc: 'Surtout de la mêlée, qui fonce au contact.', counter: 'bulwark', melee: 5, ranged: 0.4, size: 1 },
+  { id: 'fire', name: 'Ligne de tir', icon: '🔫', desc: 'Presque que des tireurs, qui vous usent de loin.', counter: 'assault', melee: 0.1, ranged: 1, size: 1 },
+  { id: 'elite', name: 'Troupe d’élite', icon: '⭐', desc: 'Moins d’ennemis, mais plus forts. Tous les boss en mènent une.', counter: 'hunters', melee: 1, ranged: 1, size: 0.6 },
+];
+
+/** PV et dégâts gagnés par l'escouade avec la bonne tactique : un peu plus d'un niveau de soldat, mesuré en simulation. */
+export const COUNTER_BONUS = 0.08;
+
+/** Style d'un niveau de campagne : aucun avant les tactiques, la troupe d'élite pour les boss, sinon chacun son tour. */
+export function doctrineOf(level: number): Doctrine | null {
+  if (level <= unlockLevel('tactics')) return null;
+  if (isBossLevel(level)) return DOCTRINES[2];
+  return DOCTRINES[(level - Math.floor(level / BOSS_EVERY)) % DOCTRINES.length];
+}
+
 // ---------- Élites ----------
 
 export interface EliteAffix {
@@ -133,9 +166,9 @@ function makeEnemy(t: Template, weapon: WeaponDef, index: number, m: number, sca
   return { id: `e${index}`, team: 'enemy', name: nameOverride ?? t.name, look, scale: t.scale ?? scale, stats, ...t.special, threatMult: t.threatMult };
 }
 
-function compose(level: number, count: number, rng: Rng): Template[] {
+function compose(level: number, count: number, rng: Rng, doctrine: Doctrine | null = null): Template[] {
   const pool = TEMPLATES.filter((t) => t.minLevel <= level);
-  const entries = pool.map((t) => [t, t.weight] as const);
+  const entries = pool.map((t) => [t, t.weight * (!doctrine ? 1 : WEAPONS_BY_ID[t.weapon].range > 60 ? doctrine.ranged : doctrine.melee)] as const);
   return Array.from({ length: count }, () => weightedPick(rng, entries));
 }
 
@@ -191,10 +224,10 @@ function fitToBudget(units: BattleUnit[], level: number): BattleUnit[] {
 }
 
 /** Armée « normale » d'un niveau : `bosses` d'entre eux remplacent autant de soldats. */
-function army(level: number, count: number, bosses: number, rng: Rng, mods: ArmyMods = {}, forced?: Template, elites = 0): BattleUnit[] {
+function army(level: number, count: number, bosses: number, rng: Rng, mods: ArmyMods = {}, forced?: Template, elites = 0, doctrine: Doctrine | null = null): BattleUnit[] {
   const m = levelPower(level);
   const troops = Math.max(0, count - bosses);
-  const templates = forced ? Array.from({ length: troops }, () => forced) : compose(level, troops, rng);
+  const templates = forced ? Array.from({ length: troops }, () => forced) : compose(level, troops, rng, doctrine);
   const units = templates.map((t, i) => makeEnemy(t, WEAPONS_BY_ID[t.weapon], i, m * range(rng, 0.95, 1.05), 1, undefined, mods));
   for (let e = 0; e < Math.min(elites, units.length); e++) makeElite(units[units.length - 1 - e], ELITE_AFFIXES[Math.floor(rng() * ELITE_AFFIXES.length)]);
   for (let b = 0; b < bosses; b++) units.push(makeBoss(level + b * BOSS_EVERY, units.length, m, mods));
@@ -202,7 +235,10 @@ function army(level: number, count: number, bosses: number, rng: Rng, mods: Army
 }
 
 export function buildCampaignEnemies(level: number): BattleUnit[] {
-  return fitToBudget(army(level, campaignEnemyCount(level), isBossLevel(level) ? 1 : 0, mulberry32(level * 7919 + 13), {}, undefined, eliteCount(level)), level);
+  const doctrine = doctrineOf(level);
+  // À deux ennemis pour tout le budget, le premier boss redevenait un mur
+  const count = Math.max(Math.min(3, campaignEnemyCount(level)), Math.round(campaignEnemyCount(level) * (doctrine?.size ?? 1)));
+  return fitToBudget(army(level, count, isBossLevel(level) ? 1 : 0, mulberry32(level * 7919 + 13), {}, undefined, eliteCount(level), doctrine), level);
 }
 
 function makeBoss(level: number, index: number, m: number, mods: ArmyMods = {}): BattleUnit {

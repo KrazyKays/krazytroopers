@@ -9,6 +9,8 @@ import {
   buildSimulationEnemies,
   buildSurvivalEnemies,
   buildTrainingEnemies,
+  COUNTER_BONUS,
+  doctrineOf,
   colossusMaxHp,
   dailyKey,
   dailyLevel,
@@ -325,6 +327,12 @@ function setupBattle(st: GameState, req: BattleRequest): Setup | string {
     return { squad, allies, enemies: () => buildDailyEnemies(key, level), level };
   }
   if (req.level < 1 || req.level > st.campaignLevel + 1) return "Ce niveau n'est pas débloqué.";
+  if (doctrineOf(req.level)?.counter === activeTactic(st).id) {
+    for (const u of allies) {
+      u.stats.maxHp *= 1 + COUNTER_BONUS;
+      u.stats.damage *= 1 + COUNTER_BONUS;
+    }
+  }
   return { squad, allies, enemies: () => buildCampaignEnemies(req.level), level: req.level };
 }
 
@@ -336,6 +344,16 @@ export function estimateBattle(st: GameState, req: BattleRequest, runs = ESTIMAT
   const setup = setupBattle(st, req);
   if (typeof setup === 'string') return { ok: false, error: setup };
   return { ok: true, ...estimateRuns(setup.allies, setup.enemies, runs, seed, canDie(st, req) ? 'onLoss' : 'never') };
+}
+
+/** Graine fixe : un conseil affiché et le bouton qui l'applique doivent arriver au même résultat. */
+const CHECK_SEED = 4242;
+
+/** Un changement de préparation (`trial`, copie de la partie) est-il au moins aussi bon pour ce combat, d'après la simulation ? */
+export function isNotWorse(st: GameState, trial: GameState, req: BattleRequest): boolean {
+  const before = estimateBattle(st, req, ESTIMATE_RUNS, CHECK_SEED);
+  const after = estimateBattle(trial, req, ESTIMATE_RUNS, CHECK_SEED);
+  return !before.ok || !after.ok || after.wins >= before.wins;
 }
 
 /**
