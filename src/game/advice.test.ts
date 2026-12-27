@@ -49,6 +49,20 @@ describe('conseil après une défaite', () => {
     expect(defeatAdvice(st, { mode: 'tower', squad })?.id).not.toBe('tactic');
   });
 
+  it('ne propose pas la tactique crainte si elle dessert l’escouade', () => {
+    st.campaignLevel = 11;
+    st.weapons = [];
+    st.soldiers = [];
+    squad = ['buckler', 'rifle', 'sniper', 'axe', 'smg'].map((w) => {
+      const s = addSoldier(w);
+      s.level = 11;
+      return s.id;
+    });
+    st.tactic = 'bulwark';
+    expect(doctrineOf(12)!.counter).toBe('assault');
+    expect(defeatAdvice(st, { mode: 'campaign', squad, level: 12 })?.id).not.toBe('tactic');
+  });
+
   it('signale une arme libre qui renforcerait l’escouade', () => {
     st.soldiers[1].weaponUid = null;
     expect(advise(squad)).toEqual({ id: 'weapon' });

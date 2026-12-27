@@ -364,6 +364,9 @@ function launchFight(st: GameState, level: number): void {
     const replayLabel = mode === 'training' ? 'Nouvel entraînement' : nextLevel > level ? `Niveau suivant (${nextLevel})` : `Rejouer le niveau ${level}`;
     const fee = mode === 'training' ? trainingFee(after.soldiers.filter((s) => selected.has(s.id))) : 0;
     replay = { label: `${replayLabel}${feeLabel(fee)}`, run: launch };
+    // L'armée suivante craint une autre tactique : on montre son style avant d'engager qui que ce soit
+    const counter = mode === 'campaign' && nextLevel > level ? doctrineOf(nextLevel)?.counter : undefined;
+    if (counter && counter !== after.tactic) replay = { label: `Préparer le niveau ${nextLevel}`, run: () => document.querySelector('.doctrine')?.scrollIntoView({ block: 'start' }) };
   }
   // Pendant le tutoriel, c'est lui qui décide de la suite après le bilan
   if (after.tutorial) replay = undefined;
@@ -669,7 +672,7 @@ function doctrineLine(level: number): HTMLElement | false {
   const d = doctrineOf(level);
   if (!d) return false;
   const t = TACTICS_BY_ID[d.counter];
-  return h('p', { class: 'note small' }, h('b', null, `${d.icon} ${d.name}`), ` : ${d.desc} `, h('b', null, `Craint ${t.icon} ${t.name}`), ` (+${Math.round(COUNTER_BONUS * 100)} % PV et dégâts).`);
+  return h('p', { class: 'note small doctrine' }, h('b', null, `${d.icon} ${d.name}`), ` : ${d.desc} `, h('b', null, `Craint ${t.icon} ${t.name}`), ` (+${Math.round(COUNTER_BONUS * 100)} % PV et dégâts).`);
 }
 
 function campaignInfo(st: GameState, level: number): HTMLElement {
@@ -740,7 +743,7 @@ function tacticPicker(st: GameState, level: number): HTMLElement | false {
     h(
       'div',
       { class: 'tactics' },
-      TACTICS.map((t) => h('button', { class: `tactic${t.id === cur.id ? ' active' : ''}`, title: t.desc, onclick: () => mutate((g) => { g.tactic = t.id; }) }, h('span', { class: 'tactic-icon' }, t.icon), h('b', null, t.name), t.id === counter && h('span', { class: 'tag tag-accent' }, 'Forte ici'))),
+      TACTICS.map((t) => h('button', { class: `tactic${t.id === cur.id ? ' active' : ''}`, title: t.desc, onclick: () => mutate((g) => { g.tactic = t.id; }) }, h('span', { class: 'tactic-icon' }, t.icon), h('b', null, t.name), t.id === counter && h('span', { class: 'tag tag-accent' }, 'Bonus ici'))),
     ),
     h('p', { class: 'muted small' }, cur.desc),
   );

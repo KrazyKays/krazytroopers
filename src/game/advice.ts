@@ -1,4 +1,4 @@
-import type { BattleRequest } from './combat';
+import { isNotWorse, type BattleRequest } from './combat';
 import { MAX_LEVEL, PULL_COST, WEAPON_PULL_COST } from './data';
 import { bestEquipment } from './equip';
 import { doctrineOf } from './enemies';
@@ -23,7 +23,8 @@ export function defeatAdvice(st: GameState, lost: BattleRequest): DefeatAdvice |
   const max = squadMax(st);
   if (engaged.length < max && st.soldiers.length > engaged.length) return { id: 'engage' };
   const counter = lost.mode === 'campaign' ? doctrineOf(lost.level)?.counter : undefined;
-  if (counter && counter !== st.tactic) return { id: 'tactic', tactic: counter };
+  // Le bonus ne compense pas toujours : une escouade de boucliers perd à passer en Assaut
+  if (counter && counter !== st.tactic && isNotWorse(st, { ...st, tactic: counter }, { ...lost, squad })) return { id: 'tactic', tactic: counter };
   if (bestEquipment(st, { ...lost, squad }).length > 0) return { id: 'weapon' };
   const canRecruit = st.freePulls > 0 || st.gold >= PULL_COST;
   if (engaged.length < max && canRecruit && st.soldiers.length < barracksCap(st)) return { id: 'recruit' };

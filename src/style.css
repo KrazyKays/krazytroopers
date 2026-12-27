@@ -1609,6 +1609,11 @@ input[type='checkbox'] {
   gap: 0.35rem;
 }
 
+/* La barre du haut reste collée : elle ne doit pas masquer le style quand on y défile */
+.doctrine {
+  scroll-margin-top: 80px;
+}
+
 .tactic {
   display: flex;
   flex-direction: column;

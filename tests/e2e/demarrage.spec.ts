@@ -120,7 +120,7 @@ test('le style de l’armée s’affiche et la défaite conseille la bonne tacti
   await page.goto('./');
   await page.locator('.nav-item', { hasText: 'Combat' }).click();
   await expect(page.getByText('Craint 🎯 Chasse aux blessés')).toBeVisible();
-  await expect(page.locator('.tactic', { hasText: 'Forte ici' })).toContainText('Chasse aux blessés');
+  await expect(page.locator('.tactic', { hasText: 'Bonus ici' })).toContainText('Chasse aux blessés');
   await page.screenshot({ path: `test-results/captures/${info.project.name}-tactique.png`, fullPage: true });
   await page.getByRole('button', { name: 'Lancer le niveau 9' }).click();
   await page.getByRole('button', { name: 'Passer' }).click();
@@ -129,5 +129,25 @@ test('le style de l’armée s’affiche et la défaite conseille la bonne tacti
   await page.locator('.battle-overlay .btn-danger').click();
   await page.getByRole('button', { name: 'Passer en Chasse aux blessés' }).click();
   await expect(page.locator('.tactic.active')).toContainText('Chasse aux blessés');
+  expect(errors).toEqual([]);
+});
+
+test('après une victoire, un nouveau style d’armée passe par la préparation', async ({ page }) => {
+  const errors = watchErrors(page);
+  // Niveau 3 (Ruée) gagné d'avance ; le niveau 4 (Ligne de tir) craint une autre tactique
+  const st = { ...createInitialState(), tutorial: null, campaignLevel: 2, tactic: 'bulwark' as const, weapons: ['a', 'b', 'c'].map((uid) => ({ uid, defId: 'rifle' })) };
+  const rng = mulberry32(1);
+  for (const w of st.weapons) st.soldiers.push({ ...createSoldier(st, 'common', rng), level: 20, weaponUid: w.uid });
+  await page.addInitScript((s) => localStorage.setItem('krazy-troopers-save-v1', s), JSON.stringify(st));
+  await page.goto('./');
+  await page.locator('.nav-item', { hasText: 'Combat' }).click();
+  await page.getByRole('button', { name: 'Lancer le niveau 3' }).click();
+  await page.getByRole('button', { name: 'Passer' }).click();
+  await page.getByRole('button', { name: 'Préparer le niveau 4' }).click();
+  await expect(page.locator('.battle-overlay')).toHaveCount(0);
+  await expect(page.locator('.doctrine')).toContainText('Ligne de tir');
+  await expect(page.locator('.doctrine')).toBeInViewport();
+  await page.locator('.tactic', { hasText: 'Assaut' }).click();
+  await expect(page.locator('.tactic.active')).toContainText('Assaut');
   expect(errors).toEqual([]);
 });

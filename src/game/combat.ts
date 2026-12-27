@@ -346,6 +346,16 @@ export function estimateBattle(st: GameState, req: BattleRequest, runs = ESTIMAT
   return { ok: true, ...estimateRuns(setup.allies, setup.enemies, runs, seed, canDie(st, req) ? 'onLoss' : 'never') };
 }
 
+/** Graine fixe : un conseil affiché et le bouton qui l'applique doivent arriver au même résultat. */
+const CHECK_SEED = 4242;
+
+/** Un changement de préparation (`trial`, copie de la partie) est-il au moins aussi bon pour ce combat, d'après la simulation ? */
+export function isNotWorse(st: GameState, trial: GameState, req: BattleRequest): boolean {
+  const before = estimateBattle(st, req, ESTIMATE_RUNS, CHECK_SEED);
+  const after = estimateBattle(trial, req, ESTIMATE_RUNS, CHECK_SEED);
+  return !before.ok || !after.ok || after.wins >= before.wins;
+}
+
 /**
  * Soldats perdus lors d'une défaite : un seul, quelle que soit la taille de l'escouade. Une perte qui grandirait
  * avec l'escouade punirait le joueur d'engager les places qu'il vient de débloquer.
