@@ -122,7 +122,7 @@ export interface BattleReport {
 /** Part de l'XP d'un niveau regagnée en le rejouant. */
 export const REPLAY_XP = 0.4;
 
-/** Part de l'XP d'une victoire gagnée par un soldat tombé lors d'une défaite : moins que rejouer un niveau, pour ne pas récompenser l'échec volontaire. */
+/** Part de l'XP d'une victoire gagnée malgré une défaite : moins que rejouer un niveau, pour ne pas récompenser l'échec volontaire. */
 export const DEFEAT_XP = 0.2;
 
 export type BattleLaunch =
@@ -428,7 +428,6 @@ export function launchBattle(st: GameState, req: BattleRequest, seed: number = r
     : req.mode === 'daily' ? campaignXp(level!)
     : req.mode === 'tower' ? campaignXp(level!) * 0.5
     : campaignXp(req.level) * (newLevel ? 1 : REPLAY_XP);
-  const xp = won ? baseXp : baseXp * (req.mode === 'training' ? 0.5 : 0.4);
 
   // Les mercenaires tombés ne comptent pas : seul un soldat du joueur peut être perdu. S'ils sont plusieurs, le joueur choisit.
   const fallenSoldiers = lethal ? squad.filter((s) => result.deadIds.includes(s.id)).map((s) => s.id) : [];
@@ -437,7 +436,8 @@ export function launchBattle(st: GameState, req: BattleRequest, seed: number = r
     const fell = result.deadIds.includes(s.id);
     const died = casualties.has(s.id);
     // Une victoire profite à toute l'escouade : un tank tombe parce qu'il protège les autres, et les étoiles sanctionnent déjà les pertes
-    const gained = Math.round((fell && !won ? baseXp * DEFEAT_XP : xp) * (1 + soldierMods(s).xpPct));
+    const share = won ? 1 : req.mode === 'training' && !fell ? 0.5 : DEFEAT_XP;
+    const gained = s.level >= MAX_LEVEL ? 0 : Math.round(baseXp * share * (1 + soldierMods(s).xpPct));
     const levelsGained = addXp(s, gained);
     grantLevelPicks(s);
     const kills = result.kills[s.id] ?? 0;

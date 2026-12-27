@@ -49,7 +49,9 @@ export function defeatAdvice(st: GameState, squad: readonly string[], lostLevel?
   if (engaged.length < max && canRecruit && st.soldiers.length < barracksCap(st)) return { id: 'recruit' };
   if (claimableGoals(st).length > 0) return { id: 'goal' };
   if (isUnlocked(st, 'armory') && st.gold >= WEAPON_PULL_COST && engaged.some((s) => !s.weaponUid)) return { id: 'armory' };
-  if (engaged.some((s) => s.trainingsLeft > 0 && s.level < MAX_LEVEL)) return { id: 'training' };
+  // Au niveau maximum, l'XP ne sert plus à rien
+  const learners = engaged.filter((s) => s.level < MAX_LEVEL);
+  if (learners.some((s) => s.trainingsLeft > 0)) return { id: 'training' };
   const level = Math.min(st.campaignLevel, (lostLevel ?? Infinity) - 1);
-  return level >= 1 ? { id: 'replay', level } : null;
+  return level >= 1 && learners.length > 0 ? { id: 'replay', level } : null;
 }

@@ -365,7 +365,7 @@ function adviceAction(squad: string[], lostLevel?: number): AdviceAction | null 
     case 'armory':
       return { text: 'Un de vos soldats se bat à mains nues et vous avez de quoi lui acheter une arme.', label: 'Acheter une arme', run: () => goTo('recruit') };
     case 'training':
-      return { text: 'Vos soldats ont encore des entraînements gratuits : de l’XP sans danger.', label: 'S’entraîner', run: () => openCombat('training') };
+      return { text: 'Vos soldats ont encore des entraînements gratuits : de l’XP sans danger.', label: 'S’entraîner', run: () => { openCombat('training'); autoSelect(st); refresh(); } };
     case 'replay':
       return { text: 'Rejouer un niveau conquis rapporte de l’XP et de l’or, sans risque de mort.', label: `Rejouer le niveau ${advice.level}`, run: () => { openCombat('campaign'); campaignPick = advice.level; refresh(); } };
     default:

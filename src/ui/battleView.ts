@@ -609,7 +609,7 @@ function resultPanel(report: BattleReport, close: () => void, replay?: ReplayAct
         h('b', null, report.unlocked.length > 1 ? 'Nouveautés débloquées !' : 'Nouveauté débloquée !'),
         h('ul', null, report.unlocked.map((u) => h('li', null, h('b', null, u.label), ` : ${u.desc}`))),
       ),
-    notable.length > 0 && h('ul', { class: 'result-list' }, notable.map(row)),
+    !choosing && notable.length > 0 && h('ul', { class: 'result-list' }, notable.map(row)),
     !choosing && picks > 0 && pendingPicks(survivors),
     advice &&
       h(

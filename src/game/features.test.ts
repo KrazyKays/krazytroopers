@@ -105,6 +105,13 @@ describe('rapatriement des blessés', () => {
     expect(DEFEAT_XP).toBeLessThan(REPLAY_XP);
   });
 
+  it('ne rapporte aucune XP au niveau maximum', () => {
+    const st = squadState(1, MAX_LEVEL);
+    st.campaignLevel = 1;
+    const r = launchBattle(st, { mode: 'campaign', squad: ids(st), level: 1 }, 1);
+    expect(r.ok && r.report.won && r.report.soldiers[0].xpGained).toBe(0);
+  });
+
   it('ne tue jamais à l’entraînement', () => {
     const st = squadState(1, 1, 'fists');
     st.soldiers[0].trainingsLeft = 50;

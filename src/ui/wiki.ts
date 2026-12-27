@@ -280,7 +280,7 @@ function sections(st: GameState): Section[] {
           body: [
             list(
               'Victoire : toute l’escouade gagne la même XP, soldats tombés compris. Les pertes coûtent seulement des étoiles.',
-              `Défaite : 40 % de l’XP normale pour les survivants (50 % à l’entraînement), ${Math.round(DEFEAT_XP * 100)} % pour les soldats tombés puis rapatriés.`,
+              `Défaite : ${Math.round(DEFEAT_XP * 100)} % de l’XP pour toute l’escouade (50 % pour ceux restés debout à l’entraînement).`,
               `Niveau de campagne rejoué : ${Math.round(REPLAY_XP * 100)} % de l’XP de sa première victoire.`,
               'Vague de survie : 50 % de l’XP d’un niveau équivalent.',
               `Entraînement : ${TRAINING_PER_SOLDIER} gratuits par soldat, puis payants selon son niveau.`,

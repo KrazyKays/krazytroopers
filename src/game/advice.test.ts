@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { defeatAdvice } from './advice';
-import { WEAPONS_BY_ID } from './data';
+import { MAX_LEVEL, WEAPONS_BY_ID } from './data';
+import { GOALS } from './goals';
 import { mulberry32 } from './rng';
 import { createSoldier } from './roster';
 import { createInitialState } from './state';
@@ -76,5 +77,11 @@ describe('conseil après une défaite', () => {
     expect(defeatAdvice(st, squad, 3)).toEqual({ id: 'replay', level: 2 });
     expect(defeatAdvice(st, squad, 2)).toEqual({ id: 'replay', level: 1 });
     expect(defeatAdvice(st, squad, 1)).toBeNull();
+  });
+
+  it('ne conseille pas de gagner de l’XP à une escouade au niveau maximum', () => {
+    for (const s of st.soldiers) s.level = MAX_LEVEL;
+    st.claimedGoals = GOALS.map((g) => g.id);
+    expect(defeatAdvice(st, squad)).toBeNull();
   });
 });
