@@ -55,7 +55,7 @@ describe('conseil après une défaite', () => {
     st.soldiers = [];
     squad = ['buckler', 'rifle', 'sniper', 'axe', 'smg'].map((w) => {
       const s = addSoldier(w);
-      s.level = 11;
+      s.level = 13;
       return s.id;
     });
     st.tactic = 'bulwark';
