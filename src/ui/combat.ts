@@ -1,4 +1,5 @@
 ﻿import { COLOSSUS_PULLS, DAILY_PULL_EVERY, LOOT_FIRST_CLEAR, PITY_LIMIT, RARITIES, RARITY_ORDER, LOOT_METER_MAX, LOOT_REPLAY, SAFE_LEVELS, STAR_CHEST_EVERY, SURVIVAL_REST_HEAL, TRAINING_PER_SOLDIER, type UnlockId } from '../game/data';
+import { defeatAdvice } from '../game/advice';
 import {
   campaignGold,
   campaignXp,
@@ -61,7 +62,7 @@ import { getState, mutate, refresh } from '../game/state';
 import { weaponForSoldier } from '../game/stats';
 import type { GameState, Soldier } from '../game/types';
 import { h } from './dom';
-import { boonPicker, lossPicker, openBattle } from './battleView';
+import { boonPicker, lossPicker, openBattle, type AdviceAction } from './battleView';
 import { biomeOfChapter, CHAPTER_SIZE, chapterOf } from '../game/biomes';
 import { BOONS_BY_ID } from '../game/survival';
 import { confirmDialog, fmt, fold, getSquadSort, positionPicker, progressBar, soldierSprite, squadToolbar, squadView, stars, toast } from './components';
@@ -312,7 +313,8 @@ function launch(): void {
 function launchFight(st: GameState, level: number): void {
   const wave = (st.survival?.wave ?? 0) + 1;
   const floor = st.towerFloor + 1;
-  const res = mutate((state) => launchBattle(state, battleRequest(state, level)));
+  const req = battleRequest(st, level);
+  const res = mutate((state) => launchBattle(state, req));
   if (!res.ok) {
     toast(res.error, 'bad');
     return;
@@ -335,7 +337,40 @@ function launchFight(st: GameState, level: number): void {
   // Pendant le tutoriel, c'est lui qui décide de la suite après le bilan
   if (after.tutorial) replay = undefined;
   // l'état est déjà enregistré : on rafraîchit simplement l'écran
-  openBattle(title, res.units, res.result, res.report, () => refresh(), replay);
+  // Un conseil n'a de sens que si l'on peut retenter aussitôt ; pendant le tutoriel, c'est lui qui guide
+  const advise = (mode === 'campaign' || mode === 'tower') && !after.tutorial ? () => adviceAction(req.squad, mode === 'campaign' ? level : undefined) : undefined;
+  openBattle(title, res.units, res.result, res.report, () => refresh(), replay, advise);
+}
+
+/** Complète l'escouade avec les meilleurs soldats libres, sans toucher à ceux déjà choisis. */
+function fillSquad(): void {
+  const st = getState();
+  const rest = sortSquad(st, getSquadSort(), st.soldiers.filter((s) => !selected.has(s.id)));
+  for (const s of rest.slice(0, squadMax(st) - selected.size)) selected.add(s.id);
+}
+
+/** Traduit le conseil de défaite en texte et en bouton. */
+function adviceAction(squad: string[], lostLevel?: number): AdviceAction | null {
+  const st = getState();
+  const advice = defeatAdvice(st, squad, lostLevel);
+  switch (advice?.id) {
+    case 'engage':
+      return { text: 'Il reste une place dans votre escouade et un soldat attend à la caserne.', label: 'Compléter l’escouade', run: () => { fillSquad(); refresh(); } };
+    case 'weapon':
+      return { text: `${advice.soldier.name} gagnerait en puissance avec une arme libre de votre arsenal : ${advice.weapon}.`, label: 'Changer son arme', run: () => openSoldier(advice.soldier.id) };
+    case 'recruit':
+      return { text: `Il reste une place dans votre escouade et vous avez de quoi recruter${st.freePulls > 0 ? ' gratuitement' : ''}.`, label: 'Recruter un soldat', run: () => goTo('recruit') };
+    case 'goal':
+      return { text: 'Un objectif est accompli : sa récompense vous attend au QG.', label: 'Réclamer', run: () => goTo('home') };
+    case 'armory':
+      return { text: 'Un de vos soldats se bat à mains nues et vous avez de quoi lui acheter une arme.', label: 'Acheter une arme', run: () => goTo('recruit') };
+    case 'training':
+      return { text: 'Vos soldats ont encore des entraînements gratuits : de l’XP sans danger.', label: 'S’entraîner', run: () => { openCombat('training'); autoSelect(st); refresh(); } };
+    case 'replay':
+      return { text: 'Rejouer un niveau conquis rapporte de l’XP et de l’or, sans risque de mort.', label: `Rejouer le niveau ${advice.level}`, run: () => { openCombat('campaign'); campaignPick = advice.level; refresh(); } };
+    default:
+      return null;
+  }
 }
 
 async function sacrifice(squad: string[]): Promise<void> {
@@ -580,7 +615,7 @@ function trainingInfo(st: GameState): HTMLElement {
     "Combat d'entraînement",
     h('p', null, "Des cibles adaptées au niveau de votre escouade pour gagner de l'expérience, sans aucun risque."),
     rewards(`✨ ~${fmt(trainingXp(avg))} XP par soldat`, `🪙 ${fmt(trainingGold(avg))} or si victoire`),
-    h('p', { class: 'muted small' }, `Un soldat K.O. s'en remet, et ne perd son XP qu'en cas de défaite. Chaque soldat a ${TRAINING_PER_SOLDIER} entraînements gratuits ; ensuite, son entraînement se paie au lancement selon son niveau.`),
+    h('p', { class: 'muted small' }, `Un soldat K.O. s'en remet, et ne perd une part de son XP qu'en cas de défaite. Chaque soldat a ${TRAINING_PER_SOLDIER} entraînements gratuits ; ensuite, son entraînement se paie au lancement selon son niveau.`),
   );
 }
 
@@ -610,7 +645,7 @@ function campaignInfo(st: GameState, level: number): HTMLElement {
       [
         h('div', { class: 'meters' }, progressBar(st.lootMeter / LOOT_METER_MAX, `🔫 Butin : ${st.lootMeter} / ${LOOT_METER_MAX} (une arme quand la jauge est pleine)`, 'progress-loot'), progressBar((total % STAR_CHEST_EVERY) / STAR_CHEST_EVERY, `⭐ Coffre d'étoiles (1 tirage) : ${total % STAR_CHEST_EVERY} / ${STAR_CHEST_EVERY}`)),
         h('div', { class: 'star-rules' }, h('span', null, stars(3, 3, 'stars-mini'), ' aucune perte'), h('span', null, stars(2, 3, 'stars-mini'), ' ≤ moitié tombée'), h('span', null, stars(1, 3, 'stars-mini'), ' victoire')),
-        h('p', { class: 'muted small' }, `Victoire : les soldats tombés sont rapatriés et gagnent leur XP. Défaite : ils n'en gagnent pas et vous en perdez un, à choisir, sauf sur les ${SAFE_LEVELS} premiers niveaux et les niveaux déjà conquis.`),
+        h('p', { class: 'muted small' }, `Victoire : les soldats tombés sont rapatriés et gagnent leur XP. Défaite : ils n'en gagnent qu'une part et vous en perdez un, à choisir, sauf sur les ${SAFE_LEVELS} premiers niveaux et les niveaux déjà conquis.`),
         prev.elites.map((a) => h('p', { class: 'muted small' }, h('b', null, `Élite ${a.name}`), ` : ${a.desc}`)),
       ],
     ),

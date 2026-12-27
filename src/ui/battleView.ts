@@ -23,11 +23,17 @@ export interface ReplayAction {
   run: () => void;
 }
 
+/** Conseil affiché après une défaite, avec le bouton qui mène à l'action. */
+export interface AdviceAction extends ReplayAction {
+  text: string;
+}
+
 /**
  * `report` est nul pour une simulation : pas de récompense ni de progression à annoncer.
  * `onReplay`, s'il est fourni, ajoute un bouton pour enchaîner aussitôt un nouveau combat avec la même escouade.
+ * `advise` est lu à l'affichage du bilan : le conseil dépend du soldat que le joueur vient peut-être de perdre.
  */
-export function openBattle(title: string, units: BattleUnit[], result: BattleResult, report: BattleReport | null, onClose: () => void, onReplay?: ReplayAction): void {
+export function openBattle(title: string, units: BattleUnit[], result: BattleResult, report: BattleReport | null, onClose: () => void, onReplay?: ReplayAction, advise?: () => AdviceAction | null): void {
   const frames = result.frames;
   // Le bouton qui a lancé le combat garde sinon le focus sous l'overlay : Espace ou Entrée le relanceraient
   (document.activeElement as HTMLElement | null)?.blur();
@@ -306,7 +312,7 @@ export function openBattle(title: string, units: BattleUnit[], result: BattleRes
     for (const v of views) v.el.classList.remove('stealthed');
     for (const b of arena.querySelectorAll('.bubble')) b.remove();
     const action = replay && onReplay && { label: onReplay.label, run: replay };
-    const panel = report ? resultPanel(report, close, action) : simulationPanel(units, result, close, action);
+    const panel = report ? resultPanel(report, close, action, advise) : simulationPanel(units, result, close, action);
     overlay.appendChild(panel);
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
@@ -374,11 +380,12 @@ function simulationPanel(units: BattleUnit[], result: BattleResult, close: () =>
   );
 }
 
-function resultActions(close: () => void, replay?: ReplayAction): HTMLElement {
+/** `quiet` : le conseil de défaite porte déjà le bouton principal. */
+function resultActions(close: () => void, replay?: ReplayAction, quiet = false): HTMLElement {
   return h(
     'div',
     { class: 'row result-actions' },
-    replay && h('button', { class: 'btn btn-big btn-gold', onclick: replay.run, title: 'Entrée' }, replay.label),
+    replay && h('button', { class: `btn btn-big${quiet ? '' : ' btn-gold'}`, onclick: replay.run, title: 'Entrée' }, replay.label),
     h('button', { class: 'btn btn-big', onclick: close, title: 'Échap' }, 'Retour'),
   );
 }
@@ -480,7 +487,7 @@ export function lossPicker(onChosen: () => void, report?: BattleReport): HTMLEle
     const chosen = fallen.find((s) => s.id === picked);
     box.replaceChildren(
       h('h3', null, '☠️ Vous ne pouvez pas tous les ramener'),
-      h('p', { class: 'small' }, 'Choisissez le soldat qui ne reviendra pas. Il sera perdu définitivement ; son arme reste dans votre arsenal et les autres sont rapatriés, sans XP.'),
+      h('p', { class: 'small' }, 'Choisissez le soldat qui ne reviendra pas. Il sera perdu définitivement ; son arme reste dans votre arsenal et les autres sont rapatriés, avec une part de l’XP.'),
       h(
         'div',
         { class: 'boon-choices' },
@@ -512,8 +519,10 @@ export function lossPicker(onChosen: () => void, report?: BattleReport): HTMLEle
   return box;
 }
 
-function resultPanel(report: BattleReport, close: () => void, replay?: ReplayAction): HTMLElement {
+function resultPanel(report: BattleReport, close: () => void, replay?: ReplayAction, advise?: () => AdviceAction | null): HTMLElement {
   const choosing = !!report.lossChoice;
+  const advice = !choosing && !report.won ? advise?.() : null;
+  const lossXp = report.won ? 0 : report.soldiers.reduce((sum, s) => sum + (s.died ? 0 : s.xpGained), 0);
   const title = report.colossus ? (report.colossus.killed ? 'Colosse abattu !' : 'Sacrifice accompli') : report.won ? 'Victoire !' : report.timeout ? 'Temps écoulé — défaite' : 'Défaite';
   const survivors = new Set(report.soldiers.filter((s) => !s.died).map((s) => s.id));
   const picks = getState().soldiers.filter((s) => survivors.has(s.id) && s.picksLeft > 0).length;
@@ -528,7 +537,7 @@ function resultPanel(report: BattleReport, close: () => void, replay?: ReplayAct
         : s.wounded
           ? report.won
             ? `${report.mode === 'training' ? ' a été mis K.O.' : ' est tombé pour l’escouade'} après avoir encaissé ${Math.round((s.taken / Math.max(1, totalTaken)) * 100)} % des dégâts : +${fmt(s.xpGained)} XP`
-            : report.mode === 'training' ? ' a été mis K.O. : il s’en remettra (pas d’XP).' : ' est tombé mais a été rapatrié (pas d’XP).'
+            : `${report.mode === 'training' ? ' a été mis K.O., il s’en remettra' : ' est tombé mais a été rapatrié'} : +${fmt(s.xpGained)} XP`
           : ` +${fmt(s.xpGained)} XP`,
       s.levelsGained > 0 && h('span', { class: 'levelup' }, ` Niveau ${s.newLevel} !`),
       s.kills > 0 && h('span', { class: 'muted' }, ` (${s.kills} élimination${s.kills > 1 ? 's' : ''})`),
@@ -545,8 +554,8 @@ function resultPanel(report: BattleReport, close: () => void, replay?: ReplayAct
       'p',
       { class: `note ${dead > 0 ? 'note-bad' : 'note-good'}` },
       dead > 0
-        ? `☠️ ${dead} soldat${dead > 1 ? 's' : ''} mort${dead > 1 ? 's' : ''} définitivement${brought > 0 ? `, ${brought} rapatrié${brought > 1 ? 's' : ''} sans XP` : ''}.`
-        : `Personne n'est mort : ${brought > 1 ? `les ${brought} soldats tombés sont rapatriés` : 'le soldat tombé est rapatrié'}, sans XP.`,
+        ? `☠️ ${dead} soldat${dead > 1 ? 's' : ''} mort${dead > 1 ? 's' : ''} définitivement${brought > 0 ? `, ${brought} rapatrié${brought > 1 ? 's' : ''}` : ''}.`
+        : `Personne n'est mort : ${brought > 1 ? `les ${brought} soldats tombés sont rapatriés` : 'le soldat tombé est rapatrié'}.`,
     );
   const notable = report.soldiers.filter((s) => s.died || s.levelsGained > 0 || (report.won && s.wounded));
   const details = h(
@@ -561,7 +570,7 @@ function resultPanel(report: BattleReport, close: () => void, replay?: ReplayAct
     h('h2', null, title),
     lossNote,
     // Le panneau se redessine une fois le choix fait : le bilan et les boutons n'ont de sens qu'à ce moment-là
-    choosing && lossPicker(() => panel.replaceWith(resultPanel(report, close, replay)), report),
+    choosing && lossPicker(() => panel.replaceWith(resultPanel(report, close, replay, advise)), report),
     report.colossus && h('p', { class: report.colossus.killed ? 'levelup' : 'muted' }, `${fmt(report.colossus.dealt)} dégâts infligés. ${report.colossus.killed ? 'Un Colosse plus résistant prend sa place.' : `Il lui reste ${fmt(report.colossus.left)} / ${fmt(report.colossus.maxHp)} PV.`}`),
     report.stars && h('div', { class: 'result-stars' }, stars(report.stars.got, 3, 'stars-huge'), report.stars.gained > 0 ? h('small', null, `+${report.stars.gained} nouvelle${report.stars.gained > 1 ? 's' : ''} étoile${report.stars.gained > 1 ? 's' : ''}`) : report.stars.best > report.stars.got && h('small', { class: 'muted' }, `Record : ${report.stars.best} ★`)),
     report.firstClear && h('p', { class: 'levelup' }, `Niveau ${report.level} de la campagne terminé !`),
@@ -586,6 +595,7 @@ function resultPanel(report: BattleReport, close: () => void, replay?: ReplayAct
       report.trainingFee && h('span', { class: 'reward cost', title: 'Entraînements payants, réglés au lancement' }, `−${fmt(report.trainingFee)} or d'entraînement`),
       report.colossus && report.colossus.pity > 0 && h('span', { class: 'reward' }, `🎯 Garantie de recrutement +${report.colossus.pity}`),
       report.colossus && report.colossus.weaponsLost > 0 && h('span', { class: 'reward cost' }, `−${report.colossus.weaponsLost} arme${report.colossus.weaponsLost > 1 ? 's' : ''}`),
+      !choosing && lossXp > 0 && h('span', { class: 'reward' }, `✨ +${fmt(lossXp)} XP pour l’escouade`),
       report.gold > 0 && h('span', { class: 'reward' }, `🪙 +${fmt(report.gold)} or`, report.stars && report.stars.gold > 0 ? h('small', null, ` (dont ${fmt(report.stars.gold)} d'étoiles)`) : null),
       report.weapon && h('span', { class: 'reward', style: `color:${RARITIES[report.weapon.rarity].color}` }, weaponIcon(report.weapon), ` ${report.weapon.name} obtenu !`),
       report.freePulls > 0 && h('span', { class: 'reward' }, `🎟️ +${report.freePulls} tirage${report.freePulls > 1 ? 's' : ''} gratuit${report.freePulls > 1 ? 's' : ''}`),
@@ -599,9 +609,17 @@ function resultPanel(report: BattleReport, close: () => void, replay?: ReplayAct
         h('b', null, report.unlocked.length > 1 ? 'Nouveautés débloquées !' : 'Nouveauté débloquée !'),
         h('ul', null, report.unlocked.map((u) => h('li', null, h('b', null, u.label), ` : ${u.desc}`))),
       ),
-    notable.length > 0 && h('ul', { class: 'result-list' }, notable.map(row)),
+    !choosing && notable.length > 0 && h('ul', { class: 'result-list' }, notable.map(row)),
     !choosing && picks > 0 && pendingPicks(survivors),
-    !choosing && resultActions(close, replay),
+    advice &&
+      h(
+        'div',
+        { class: 'unlock-box defeat-advice' },
+        h('b', null, '💡 Avant de retenter'),
+        h('p', null, advice.text),
+        h('button', { class: 'btn btn-big btn-primary', onclick: () => { close(); advice.run(); } }, advice.label),
+      ),
+    !choosing && resultActions(close, replay, !!advice),
     fold('result-details', 'Détail du combat', [h('ul', { class: 'result-list' }, report.soldiers.map(row)), h('div', { class: 'table-scroll' }, details)]),
   );
   return panel;
