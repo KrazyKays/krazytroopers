@@ -171,6 +171,15 @@ function sections(st: GameState): Section[] {
           body: [p('Elle reste dans votre arsenal : seul le soldat disparaît. Seule exception : un soldat sacrifié en Chair à canon perd son arme avec lui.')],
         },
         {
+          title: 'Comment préparer vite une escouade ?',
+          body: [
+            list(
+              [b('Escouade mémorisée : '), 'le jeu reprend la dernière escouade engagée en combat. Touchez un soldat pour le retirer, ou une case « + » pour compléter avec les meilleurs soldats libres.'],
+              [b('Équiper au mieux : '), 'répartit les armes les plus puissantes, y compris celles de la réserve, puis vérifie par des combats simulés que l’escouade n’y perd pas. Boucliers et soigneurs gardent leur rôle ; les armes des favoris et des soldats en expédition ne bougent pas. Une composition réfléchie fait souvent mieux.'],
+            ),
+          ],
+        },
+        {
           title: 'Que se passe-t-il si le combat dure trop longtemps ?',
           body: [p('Un combat s’arrête après 120 secondes de jeu. Sans vainqueur, il compte comme une défaite : si des soldats sont déjà tombés, vous en perdez un, et ceux restés debout gagnent l’XP réduite d’une défaite.')],
         },

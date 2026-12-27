@@ -8,6 +8,7 @@ Recruter des soldats par tirages, choisir leurs améliorations, les équiper, pu
 ## 2. Boucle de jeu
 1. **Tirages** : recruter des soldats (or ou tirages gratuits), acheter des armes.
 2. **Préparation** : améliorations, arme, position de chaque soldat, tactique de l'escouade. Un verdict (Danger, Risqué, Faisable, Aisé), issu de combats simulés, annonce les chances.
+   La dernière escouade est mémorisée et « Équiper au mieux » propose un équipement correct en un geste ; composer soi-même reste nettement plus fort.
 3. **Combat** automatique, à vitesse réglable (x0,5 à x4).
 4. **Récompenses** : XP, or, butin, étoiles, puis déblocage de nouvelles mécaniques.
 

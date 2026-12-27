@@ -78,6 +78,8 @@ export interface GameState {
   colossus: { rank: number; damage: number };
   /** Tactique d'escouade appliquée aux combats. */
   tactic: TacticId;
+  /** Dernière escouade engagée, proposée d'office au retour dans le jeu. */
+  squad: string[];
   /** Meilleur nombre d'étoiles (1 à 3) obtenu sur chaque niveau de campagne. */
   campaignStars: Record<number, number>;
   /** Coffres d'étoiles déjà ouverts. */

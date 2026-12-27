@@ -67,7 +67,6 @@ test('une défaite rapporte de l’XP et mène au conseil le plus utile', async 
   await page.addInitScript((s) => localStorage.setItem('krazy-troopers-save-v1', s), JSON.stringify(st));
   await page.goto('./');
   await page.locator('.nav-item', { hasText: 'Combat' }).click();
-  await page.getByRole('button', { name: 'Sélection auto' }).click();
   await page.getByRole('button', { name: 'Lancer le niveau 4' }).click();
   await page.getByRole('button', { name: 'Passer' }).click();
   await expect(page.getByRole('heading', { name: 'Défaite' })).toBeVisible();
@@ -78,5 +77,29 @@ test('une défaite rapporte de l’XP et mène au conseil le plus utile', async 
   await page.screenshot({ path: `test-results/captures/${info.project.name}-defaite.png` });
   await advice.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Tirages' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('l’escouade est reprise au retour dans le jeu et s’équipe en un geste', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  const st = { ...createInitialState(), tutorial: null, campaignLevel: 2, weapons: ['rifle', 'smg', 'shotgun'].map((defId) => ({ uid: defId, defId })) };
+  const rng = mulberry32(1);
+  for (let i = 0; i < 4; i++) st.soldiers.push(createSoldier(st, 'common', rng));
+  // L'escouade enregistrée n'est pas celle que « Auto » choisirait
+  st.squad = st.soldiers.slice(1).map((s) => s.id);
+  await page.addInitScript((s) => localStorage.setItem('krazy-troopers-save-v1', s), JSON.stringify(st));
+  await page.goto('./');
+  await page.locator('.nav-item', { hasText: 'Combat' }).click();
+  const names = page.locator('.slot-name');
+  await expect(names).toHaveText(st.soldiers.slice(1).map((s) => s.name.split(' ')[0]));
+  await expect(page.getByText(/mains nues/).first()).toBeAttached();
+  await page.getByRole('button', { name: 'Équiper au mieux' }).click();
+  await expect(page.getByText('3 armes changées dans l’escouade.')).toBeVisible();
+  await expect(page.locator('.slot-sub', { hasText: 'mains nues' })).toHaveCount(0);
+  await page.screenshot({ path: `test-results/captures/${info.project.name}-preparation.png`, fullPage: true });
+  // Un soldat retiré laisse une case « + » qui se complète d'un toucher
+  await page.locator('.slot').first().click();
+  await page.locator('.slot.empty').click();
+  await expect(page.locator('.slot.empty')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

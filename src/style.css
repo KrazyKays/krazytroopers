@@ -1521,6 +1521,17 @@ input[type='checkbox'] {
   margin-bottom: 0;
 }
 
+.equip-best {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.6rem;
+}
+
+.picker > .fold > .fold-label {
+  min-height: 44px;
+  align-content: center;
+}
+
 .slots {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
@@ -1558,6 +1569,9 @@ input[type='checkbox'] {
   color: var(--line-strong);
   border-style: dashed;
   border-color: var(--line-strong);
+}
+
+.slot.empty:disabled {
   cursor: default;
 }
 
