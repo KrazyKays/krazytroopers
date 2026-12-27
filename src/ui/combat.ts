@@ -1,6 +1,6 @@
 ﻿import { COLOSSUS_PULLS, DAILY_PULL_EVERY, LOOT_FIRST_CLEAR, PITY_LIMIT, RARITIES, RARITY_ORDER, LOOT_METER_MAX, LOOT_REPLAY, SAFE_LEVELS, STAR_CHEST_EVERY, SURVIVAL_REST_HEAL, TRAINING_PER_SOLDIER, type UnlockId } from '../game/data';
 import { defeatAdvice } from '../game/advice';
-import { equipBest } from '../game/equip';
+import { applyChanges, bestEquipment } from '../game/equip';
 import {
   campaignGold,
   campaignXp,
@@ -99,9 +99,9 @@ export function openCombat(m: CombatMode): void {
 
 // La sélection ne traverse jamais la frontière de Chair à canon : on ne sacrifie pas par mégarde l'escouade du combat précédent
 function setMode(m: CombatMode): void {
-  if (m !== mode && (m === 'fodder' || mode === 'fodder')) selected.clear();
   // Sacrifice et entraînement choisissent leurs propres soldats : l'escouade de combat est mise de côté, puis reprise
-  if (hasOwnSquad(m) && !hasOwnSquad(mode) && selected.size > 0) mutate((st) => { st.squad = [...selected]; });
+  if (hasOwnSquad(m) && !hasOwnSquad(mode) && !restorePending) parked = [...selected];
+  if (m !== mode && (m === 'fodder' || mode === 'fodder')) selected.clear();
   if (!hasOwnSquad(m) && hasOwnSquad(mode)) restorePending = true;
   mode = m;
 }
@@ -109,12 +109,21 @@ function setMode(m: CombatMode): void {
 const hasOwnSquad = (m: CombatMode): boolean => m === 'fodder' || m === 'training';
 /** L'escouade enregistrée reste à reprendre : à l'ouverture du jeu, ou au retour d'un mode qui a la sienne. */
 let restorePending = true;
+/** Escouade de combat mise de côté pendant un sacrifice ou un entraînement. */
+let parked: string[] = [];
+
+/** À appeler quand toute la partie est remplacée : la sélection en cours désigne des soldats d'une autre partie. */
+export function forgetSquad(): void {
+  selected.clear();
+  parked = [];
+  restorePending = true;
+}
 
 function restoreSquad(st: GameState): void {
   if (!restorePending || mode === 'fodder') return;
   restorePending = false;
   selected.clear();
-  if (mode !== 'training') for (const id of st.squad) selected.add(id);
+  if (mode !== 'training') for (const id of parked.length > 0 ? parked : st.squad) selected.add(id);
   pruneSelection(st);
   if (selected.size === 0) autoSelect(st);
 }
@@ -371,7 +380,10 @@ function fillSquad(): void {
 
 function equipSquad(req: BattleRequest): void {
   const squad = req.squad.filter((id) => getState().soldiers.some((s) => s.id === id));
-  const n = mutate((st) => equipBest(st, { ...req, squad }));
+  const changes = bestEquipment(getState(), { ...req, squad });
+  const n = changes.length;
+  // Sans changement, la partie n'est pas modifiée : une annulation en cours (vente, renvoi) reste possible
+  if (n > 0) mutate((st) => applyChanges(st, changes));
   if (n > 0) toast(`${n} arme${n > 1 ? 's changées' : ' changée'} dans l’escouade.`, 'good');
   else toast('Aucun meilleur équipement trouvé pour ce combat.', 'info');
 }
@@ -853,7 +865,7 @@ export function renderCombat(): HTMLElement {
       mode === 'training' &&
         st.soldiers.length > 0 &&
         st.soldiers.every((s) => s.trainingsLeft <= 0) &&
-        h('p', { class: 'note note-warn' }, 'Plus aucun entraînement gratuit : sélectionnez des soldats pour un entraînement payant, ou partez en campagne. ', h('button', { class: 'link', onclick: () => { mode = 'campaign'; refresh(); } }, 'Passer à la campagne')),
+        h('p', { class: 'note note-warn' }, 'Plus aucun entraînement gratuit : sélectionnez des soldats pour un entraînement payant, ou partez en campagne. ', h('button', { class: 'link', onclick: () => { setMode('campaign'); refresh(); } }, 'Passer à la campagne')),
     );
 
   const label =

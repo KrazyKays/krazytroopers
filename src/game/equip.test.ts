@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { estimateBattle, type BattleRequest } from './combat';
-import { bestEquipment, equipBest } from './equip';
+import { applyChanges, bestEquipment } from './equip';
 import { mulberry32 } from './rng';
 import { createSoldier } from './roster';
 import { createInitialState, parseSave } from './state';
 import type { GameState, Soldier } from './types';
+
+/** Applique le conseil, comme le bouton, et renvoie le nombre d'armes changées. */
+function equipBest(st: GameState, req: BattleRequest): number {
+  const changes = bestEquipment(st, req);
+  applyChanges(st, changes);
+  return changes.length;
+}
 
 describe('équiper au mieux', () => {
   let st: GameState;
@@ -36,6 +43,21 @@ describe('équiper au mieux', () => {
     expect(equipBest(st, req)).toBe(1);
     expect(s.weaponUid).toBe('libre');
     expect(equipBest(st, req)).toBe(0);
+  });
+
+  it('donne l’unique arme libre même s’il n’y en a pas pour toute l’escouade', () => {
+    engage(add(null), add(null), add(null));
+    st.weapons.push({ uid: 'libre', defId: 'rifle' });
+    expect(equipBest(st, req)).toBe(1);
+  });
+
+  it('ne touche pas à un soldat en expédition, même engagé ici', () => {
+    const away = add('minigun');
+    const s = add('pistol');
+    s.level = 20;
+    engage(away, s);
+    st.survival = { squad: [away.id] } as GameState['survival'];
+    expect(bestEquipment(st, req)).toEqual([]);
   });
 
   it('échange avec la réserve, mais jamais avec un favori ni un soldat en expédition', () => {

@@ -1,7 +1,8 @@
 import { estimateBattle, type BattleRequest } from './combat';
+import { FISTS } from './data';
 import { equipWeapon } from './roster';
 import { computeStats, powerScore, weaponForSoldier } from './stats';
-import type { GameState, WeaponDef } from './types';
+import type { GameState, Soldier, WeaponDef } from './types';
 import { resolveWeapon } from './weapons';
 
 /** Gain de puissance de l'escouade en dessous duquel on laisse les armes en place. */
@@ -19,12 +20,13 @@ const roleOf = (w: WeaponDef): string => (w.heal ? 'heal' : w.shape === 'shield'
 
 /**
  * Répartition des armes la plus puissante pour l'escouade, limitée aux changements à faire. Les armes viennent de l'arsenal,
- * de l'escouade et de la réserve, sauf celles des favoris et des soldats en expédition. Un porteur de bouclier
+ * de l'escouade et de la réserve, sauf celles des favoris en réserve et des soldats en expédition. Un porteur de bouclier
  * ou un soigneur garde son rôle : c'est un choix du joueur.
  */
 function strongestEquipment(st: GameState, squad: readonly string[]): EquipChange[] {
-  const engaged = st.soldiers.filter((s) => squad.includes(s.id));
-  const kept = new Set(st.soldiers.filter((s) => !squad.includes(s.id) && (s.favorite || st.survival?.squad.includes(s.id))).map((s) => s.weaponUid));
+  const away = (s: Soldier) => !!st.survival?.squad.includes(s.id);
+  const engaged = st.soldiers.filter((s) => squad.includes(s.id) && !away(s));
+  const kept = new Set(st.soldiers.filter((s) => away(s) || (s.favorite && !squad.includes(s.id))).map((s) => s.weaponUid));
   const pool = st.weapons.filter((w) => !kept.has(w.uid)).map((w) => ({ uid: w.uid, def: resolveWeapon(w) }));
   const pairs = engaged.flatMap((s) => {
     const role = roleOf(weaponForSoldier(s, st.weapons));
@@ -41,12 +43,15 @@ function strongestEquipment(st: GameState, squad: readonly string[]): EquipChang
     used.add(p.uid);
     after += p.power;
   }
+  // Faute d'armes pour tous, les autres se battent à mains nues : ils comptent aussi dans le total
+  for (const s of engaged) if (!plan.has(s.id)) after += powerScore(computeStats(s, FISTS));
   const before = engaged.reduce((n, s) => n + powerScore(computeStats(s, weaponForSoldier(s, st.weapons))), 0);
   if (after < before * (1 + MIN_GAIN)) return [];
   return engaged.filter((s) => plan.has(s.id) && plan.get(s.id) !== s.weaponUid).map((s) => ({ soldierId: s.id, weaponUid: plan.get(s.id)! }));
 }
 
-function applyChanges(st: GameState, changes: readonly EquipChange[]): void {
+/** Applique des changements ; un soldat de la réserve qui cède son arme reçoit l'ancienne en échange. */
+export function applyChanges(st: GameState, changes: readonly EquipChange[]): void {
   for (const c of changes) equipWeapon(st, c.soldierId, c.weaponUid);
 }
 
@@ -62,11 +67,4 @@ export function bestEquipment(st: GameState, req: BattleRequest): EquipChange[] 
   const before = estimateBattle(st, req, undefined, CHECK_SEED);
   const after = estimateBattle(trial, req, undefined, CHECK_SEED);
   return before.ok && after.ok && after.wins < before.wins ? [] : changes;
-}
-
-/** Applique les changements conseillés ; un soldat de la réserve qui cède son arme reçoit l'ancienne en échange. */
-export function equipBest(st: GameState, req: BattleRequest): number {
-  const changes = bestEquipment(st, req);
-  applyChanges(st, changes);
-  return changes.length;
 }

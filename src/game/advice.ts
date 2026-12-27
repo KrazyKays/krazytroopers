@@ -15,10 +15,12 @@ export type DefeatAdvice =
  * enfin l'XP. `lost` : le combat perdu, avec les soldats qui y étaient engagés.
  */
 export function defeatAdvice(st: GameState, lost: BattleRequest): DefeatAdvice | null {
-  const engaged = st.soldiers.filter((s) => lost.squad.includes(s.id));
+  // L'ordre de l'escouade compte dans la simulation : on garde celui du combat
+  const squad = lost.squad.filter((id) => st.soldiers.some((s) => s.id === id));
+  const engaged = st.soldiers.filter((s) => squad.includes(s.id));
   const max = squadMax(st);
   if (engaged.length < max && st.soldiers.length > engaged.length) return { id: 'engage' };
-  if (bestEquipment(st, { ...lost, squad: engaged.map((s) => s.id) }).length > 0) return { id: 'weapon' };
+  if (bestEquipment(st, { ...lost, squad }).length > 0) return { id: 'weapon' };
   const canRecruit = st.freePulls > 0 || st.gold >= PULL_COST;
   if (engaged.length < max && canRecruit && st.soldiers.length < barracksCap(st)) return { id: 'recruit' };
   if (claimableGoals(st).length > 0) return { id: 'goal' };

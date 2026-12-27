@@ -175,7 +175,7 @@ function sections(st: GameState): Section[] {
           body: [
             list(
               [b('Escouade mémorisée : '), 'le jeu reprend la dernière escouade engagée en combat. Touchez un soldat pour le retirer, ou une case « + » pour compléter avec les meilleurs soldats libres.'],
-              [b('Équiper au mieux : '), 'répartit les armes les plus puissantes, y compris celles de la réserve, puis vérifie par des combats simulés que l’escouade n’y perd pas. Boucliers et soigneurs gardent leur rôle ; les armes des favoris et des soldats en expédition ne bougent pas. Une composition réfléchie fait souvent mieux.'],
+              [b('Équiper au mieux : '), 'répartit les armes les plus puissantes, y compris celles de la réserve, puis vérifie par des combats simulés que l’escouade n’y perd pas. Boucliers et soigneurs gardent leur rôle ; les armes des favoris en réserve et des soldats en expédition ne bougent pas. Une composition réfléchie fait souvent mieux.'],
             ),
           ],
         },

@@ -101,5 +101,11 @@ test('l’escouade est reprise au retour dans le jeu et s’équipe en un geste'
   await page.locator('.slot').first().click();
   await page.locator('.slot.empty').click();
   await expect(page.locator('.slot.empty')).toHaveCount(0);
+  // Une composition non encore lancée survit à un détour par l'entraînement
+  const composed = await names.allTextContents();
+  await page.locator('.mode-tab', { hasText: 'Entraînement' }).click();
+  await page.locator('.slot').first().click();
+  await page.locator('.mode-tab', { hasText: 'Campagne' }).click();
+  await expect(names).toHaveText(composed);
   expect(errors).toEqual([]);
 });
