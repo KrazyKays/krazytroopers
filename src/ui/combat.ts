@@ -1,5 +1,6 @@
 ﻿import { COLOSSUS_PULLS, DAILY_PULL_EVERY, LOOT_FIRST_CLEAR, PITY_LIMIT, RARITIES, RARITY_ORDER, LOOT_METER_MAX, LOOT_REPLAY, SAFE_LEVELS, STAR_CHEST_EVERY, SURVIVAL_REST_HEAL, TRAINING_PER_SOLDIER, type UnlockId } from '../game/data';
 import { defeatAdvice } from '../game/advice';
+import { applyChanges, bestEquipment } from '../game/equip';
 import {
   campaignGold,
   campaignXp,
@@ -98,8 +99,33 @@ export function openCombat(m: CombatMode): void {
 
 // La sélection ne traverse jamais la frontière de Chair à canon : on ne sacrifie pas par mégarde l'escouade du combat précédent
 function setMode(m: CombatMode): void {
+  // Sacrifice et entraînement choisissent leurs propres soldats : l'escouade de combat est mise de côté, puis reprise
+  if (hasOwnSquad(m) && !hasOwnSquad(mode) && !restorePending) parked = [...selected];
   if (m !== mode && (m === 'fodder' || mode === 'fodder')) selected.clear();
+  if (!hasOwnSquad(m) && hasOwnSquad(mode)) restorePending = true;
   mode = m;
+}
+
+const hasOwnSquad = (m: CombatMode): boolean => m === 'fodder' || m === 'training';
+/** L'escouade enregistrée reste à reprendre : à l'ouverture du jeu, ou au retour d'un mode qui a la sienne. */
+let restorePending = true;
+/** Escouade de combat mise de côté pendant un sacrifice ou un entraînement. */
+let parked: string[] = [];
+
+/** À appeler quand toute la partie est remplacée : la sélection en cours désigne des soldats d'une autre partie. */
+export function forgetSquad(): void {
+  selected.clear();
+  parked = [];
+  restorePending = true;
+}
+
+function restoreSquad(st: GameState): void {
+  if (!restorePending || mode === 'fodder') return;
+  restorePending = false;
+  selected.clear();
+  if (mode !== 'training') for (const id of parked.length > 0 ? parked : st.squad) selected.add(id);
+  pruneSelection(st);
+  if (selected.size === 0) autoSelect(st);
 }
 
 // Estimation d'un vrai combat : recalculée seulement si l'escouade, ses stats ou l'adversaire changent
@@ -314,7 +340,10 @@ function launchFight(st: GameState, level: number): void {
   const wave = (st.survival?.wave ?? 0) + 1;
   const floor = st.towerFloor + 1;
   const req = battleRequest(st, level);
-  const res = mutate((state) => launchBattle(state, req));
+  const res = mutate((state) => {
+    if (!hasOwnSquad(mode)) state.squad = [...selected];
+    return launchBattle(state, req);
+  });
   if (!res.ok) {
     toast(res.error, 'bad');
     return;
@@ -338,26 +367,36 @@ function launchFight(st: GameState, level: number): void {
   if (after.tutorial) replay = undefined;
   // l'état est déjà enregistré : on rafraîchit simplement l'écran
   // Un conseil n'a de sens que si l'on peut retenter aussitôt ; pendant le tutoriel, c'est lui qui guide
-  const advise = (mode === 'campaign' || mode === 'tower') && !after.tutorial ? () => adviceAction(req.squad, mode === 'campaign' ? level : undefined) : undefined;
+  const advise = (mode === 'campaign' || mode === 'tower') && !after.tutorial ? () => adviceAction(req) : undefined;
   openBattle(title, res.units, res.result, res.report, () => refresh(), replay, advise);
 }
 
 /** Complète l'escouade avec les meilleurs soldats libres, sans toucher à ceux déjà choisis. */
 function fillSquad(): void {
   const st = getState();
-  const rest = sortSquad(st, getSquadSort(), st.soldiers.filter((s) => !selected.has(s.id)));
+  const rest = sortSquad(st, getSquadSort(), st.soldiers.filter((s) => !selected.has(s.id) && autoEligible(s)));
   for (const s of rest.slice(0, squadMax(st) - selected.size)) selected.add(s.id);
 }
 
+function equipSquad(req: BattleRequest): void {
+  const squad = req.squad.filter((id) => getState().soldiers.some((s) => s.id === id));
+  const changes = bestEquipment(getState(), { ...req, squad });
+  const n = changes.length;
+  // Sans changement, la partie n'est pas modifiée : une annulation en cours (vente, renvoi) reste possible
+  if (n > 0) mutate((st) => applyChanges(st, changes));
+  if (n > 0) toast(`${n} arme${n > 1 ? 's changées' : ' changée'} dans l’escouade.`, 'good');
+  else toast('Aucun meilleur équipement trouvé pour ce combat.', 'info');
+}
+
 /** Traduit le conseil de défaite en texte et en bouton. */
-function adviceAction(squad: string[], lostLevel?: number): AdviceAction | null {
+function adviceAction(lost: BattleRequest): AdviceAction | null {
   const st = getState();
-  const advice = defeatAdvice(st, squad, lostLevel);
+  const advice = defeatAdvice(st, lost);
   switch (advice?.id) {
     case 'engage':
       return { text: 'Il reste une place dans votre escouade et un soldat attend à la caserne.', label: 'Compléter l’escouade', run: () => { fillSquad(); refresh(); } };
     case 'weapon':
-      return { text: `${advice.soldier.name} gagnerait en puissance avec une arme libre de votre arsenal : ${advice.weapon}.`, label: 'Changer son arme', run: () => openSoldier(advice.soldier.id) };
+      return { text: 'Votre arsenal contient de quoi mieux équiper votre escouade.', label: 'Équiper au mieux', run: () => equipSquad(lost) };
     case 'recruit':
       return { text: `Il reste une place dans votre escouade et vous avez de quoi recruter${st.freePulls > 0 ? ' gratuitement' : ''}.`, label: 'Recruter un soldat', run: () => goTo('recruit') };
     case 'goal':
@@ -656,12 +695,13 @@ function campaignInfo(st: GameState, level: number): HTMLElement {
 
 function slots(st: GameState, squad: Soldier[], fixed: boolean): HTMLElement {
   const max = fixed ? squad.length : squadMax(st);
+  const canFill = st.soldiers.some((s) => !selected.has(s.id) && autoEligible(s));
   return h(
     'div',
     { class: 'slots' },
     Array.from({ length: max }, (_, i) => {
       const s = squad[i];
-      if (!s) return h('div', { class: 'slot empty', title: 'Emplacement libre : choisissez un soldat ci-dessous' }, '+');
+      if (!s) return h('button', { class: 'slot empty', title: 'Engager les meilleurs soldats libres', disabled: mode === 'fodder' || !canFill, onclick: () => { fillSquad(); refresh(); } }, '+');
       const w = weaponForSoldier(s, st.weapons);
       return h(
         'button',
@@ -720,6 +760,7 @@ function synergyPanel(st: GameState, squad: Soldier[]): HTMLElement | false {
 
 export function renderCombat(): HTMLElement {
   const st = getState();
+  restoreSquad(st);
   pruneSelection(st);
   const nextLevel = st.campaignLevel + 1;
   const level = Math.min(campaignPick ?? nextLevel, nextLevel);
@@ -790,6 +831,7 @@ export function renderCombat(): HTMLElement {
           ),
       ),
       slots(st, picked, runActive),
+      !runActive && mode !== 'fodder' && mode !== 'simulation' && picked.length > 0 && h('button', { class: 'btn equip-best', onclick: () => equipSquad(battleRequest(st, level)) }, '🔫 Équiper au mieux'),
       unarmed.length > 0 &&
         h(
           'p',
@@ -810,7 +852,7 @@ export function renderCombat(): HTMLElement {
       { class: 'picker' },
       st.soldiers.length === 0
         ? h('div', { class: 'panel empty' }, h('p', null, "Vous n'avez aucun soldat."), h('button', { class: 'btn btn-primary', onclick: () => goTo('recruit') }, 'Recruter des soldats'))
-        : [
+        : fold(`picker-${mode === 'fodder'}`, `🪖 Choisir les soldats un par un (${st.soldiers.length})`, [
             squadToolbar(st),
             squadView(st, (s) => ({
               selected: selected.has(s.id),
@@ -819,11 +861,11 @@ export function renderCombat(): HTMLElement {
               cost: paidTraining(s) ? { text: `🎯 ${fmt(trainingCost(s))} or`, title: `Entraînements gratuits épuisés : engager ${s.name} coûte ${fmt(trainingCost(s))} or, payés au lancement.` } : undefined,
               onclick: () => toggleSoldier(st, s),
             })),
-          ],
+          ], mode === 'fodder'),
       mode === 'training' &&
         st.soldiers.length > 0 &&
         st.soldiers.every((s) => s.trainingsLeft <= 0) &&
-        h('p', { class: 'note note-warn' }, 'Plus aucun entraînement gratuit : sélectionnez des soldats pour un entraînement payant, ou partez en campagne. ', h('button', { class: 'link', onclick: () => { mode = 'campaign'; refresh(); } }, 'Passer à la campagne')),
+        h('p', { class: 'note note-warn' }, 'Plus aucun entraînement gratuit : sélectionnez des soldats pour un entraînement payant, ou partez en campagne. ', h('button', { class: 'link', onclick: () => { setMode('campaign'); refresh(); } }, 'Passer à la campagne')),
     );
 
   const label =

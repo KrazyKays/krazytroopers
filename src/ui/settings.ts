@@ -1,5 +1,6 @@
 import { getState, mutate, parseSave, replaceState, resetState, serializeState } from '../game/state';
 import { BATTLE_SPEEDS } from '../game/types';
+import { forgetSquad } from './combat';
 import { h } from './dom';
 import { confirmDialog, toast } from './components';
 
@@ -21,6 +22,7 @@ function importSave(file: File): void {
     }
     void confirmDialog({ title: 'Importer cette sauvegarde ?', body: 'La partie actuelle sera remplacée. Pensez à l’exporter avant si vous voulez la garder.', confirm: 'Importer', danger: true }).then((ok) => {
       if (!ok) return;
+      forgetSquad();
       replaceState(data);
       toast('Sauvegarde importée.', 'good');
     });
@@ -30,6 +32,7 @@ function importSave(file: File): void {
 async function newGame(): Promise<void> {
   const ok = await confirmDialog({ title: 'Nouvelle partie ?', body: 'Toute la progression sera effacée définitivement : soldats, armes, or et campagne.', confirm: 'Tout effacer', danger: true });
   if (!ok) return;
+  forgetSquad();
   resetState();
   toast('Nouvelle partie.');
 }
