@@ -1,4 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
+import { mulberry32 } from '../../src/game/rng';
+import { createSoldier } from '../../src/game/roster';
 import { createInitialState } from '../../src/game/state';
 
 /** Relève toute erreur console ou exception JS pendant le test. */
@@ -54,4 +56,27 @@ test('?debug=1 affiche les erreurs et copie le rapport, même pendant le tutorie
   const report = await page.evaluate(() => navigator.clipboard.readText());
   expect(report).toMatch(/^Krazy Troopers [0-9a-f]{7}\nAppareil : .+\nÉcran : \d+×\d+ @[\d.]+x\nErreurs \(1\) :\n- .*erreur de test/);
   await page.screenshot({ path: `test-results/captures/${info.project.name}-debug.png` });
+});
+
+test('une défaite rapporte de l’XP et mène au conseil le plus utile', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  // Trois recrues à mains nues au niveau 4, avec une quatrième place libre et de quoi recruter
+  const st = { ...createInitialState(), tutorial: null, campaignLevel: 3, gold: 200, freePulls: 0, weapons: [] };
+  const rng = mulberry32(1);
+  for (let i = 0; i < 3; i++) st.soldiers.push(createSoldier(st, 'common', rng));
+  await page.addInitScript((s) => localStorage.setItem('krazy-troopers-save-v1', s), JSON.stringify(st));
+  await page.goto('./');
+  await page.locator('.nav-item', { hasText: 'Combat' }).click();
+  await page.getByRole('button', { name: 'Sélection auto' }).click();
+  await page.getByRole('button', { name: 'Lancer le niveau 4' }).click();
+  await page.getByRole('button', { name: 'Passer' }).click();
+  await expect(page.getByRole('heading', { name: 'Défaite' })).toBeVisible();
+  await expect(page.getByText(/^✨ \+\d+ XP pour l’escouade$/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rejouer le niveau 4' })).toBeVisible();
+  const advice = page.getByRole('button', { name: 'Recruter un soldat' });
+  await advice.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/captures/${info.project.name}-defaite.png` });
+  await advice.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tirages' })).toBeVisible();
+  expect(errors).toEqual([]);
 });

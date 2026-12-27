@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { simulate, type BattleUnit } from './battle';
-import { campaignXp, canDie, cashOutSurvival, dailyGold, estimateBattle, launchBattle, launchFodder } from './combat';
+import { campaignXp, canDie, cashOutSurvival, dailyGold, DEFEAT_XP, estimateBattle, launchBattle, launchFodder, REPLAY_XP } from './combat';
 import { BOSS_FREE_PULLS, COLOSSUS_PULLS, FIRST_NAMES, DAILY_PULL_EVERY, FORGE_FEE, PITY_LIMIT, MAX_LEVEL, SQUAD_BASE, TRAINING_PER_SOLDIER, UNLOCKS, WEAPONS_BY_ID } from './data';
 import { buildDailyEnemies, buildScarecrow, colossusMaxHp, dailyKey } from './enemies';
 import { squadMax, unlockLevel, unlocksBetween } from './progress';
@@ -93,7 +93,7 @@ describe('rapatriement des blessés', () => {
     expect(found).toBe(true);
   });
 
-  it('ne donne pas d’XP aux soldats tombés lors d’une défaite', () => {
+  it('donne une part de l’XP aux soldats tombés lors d’une défaite, moins qu’un niveau rejoué', () => {
     const st = squadState(4, 1, 'fists');
     st.campaignLevel = 9;
     const r = launchBattle(st, { mode: 'campaign', squad: ids(st), level: 10 }, 1);
@@ -101,7 +101,8 @@ describe('rapatriement des blessés', () => {
     if (!r.ok) return;
     const fallen = r.report.soldiers.filter((s) => r.result.deadIds.includes(s.id));
     expect(fallen.length).toBeGreaterThan(0);
-    expect(fallen.every((s) => s.xpGained === 0)).toBe(true);
+    expect(fallen.every((s) => s.xpGained === Math.round(campaignXp(10) * DEFEAT_XP))).toBe(true);
+    expect(DEFEAT_XP).toBeLessThan(REPLAY_XP);
   });
 
   it('ne tue jamais à l’entraînement', () => {

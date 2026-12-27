@@ -1,6 +1,6 @@
 import { BOSS_EVERY, campaignEnemyCount, DAILY_MODIFIERS, ELITE_AFFIXES, eliteCount, ENEMY_TEMPLATES, specialDesc, TOWER_CURSE_EVERY, TOWER_CURSES, towerLevel } from '../game/enemies';
 import { BIOMES, CHAPTER_SIZE } from '../game/biomes';
-import { REPLAY_XP, TOWER_LEGENDARY_EVERY, TOWER_MYTHIC_EVERY, towerGold } from '../game/combat';
+import { DEFEAT_XP, REPLAY_XP, TOWER_LEGENDARY_EVERY, TOWER_MYTHIC_EVERY, towerGold } from '../game/combat';
 import { FIRST_PULL_RARITY } from '../game/roster';
 import { BOON_CHOICES, GREED_BONUS, MAX_MERCS, SURVIVAL_BOONS } from '../game/survival';
 import { TRAITS } from '../game/traits';
@@ -160,7 +160,7 @@ function sections(st: GameState): Section[] {
           body: [
             list(
               [b('Victoire : '), 'il est rapatrié et gagne la même XP que les autres : il est souvent tombé pour les protéger.'],
-              [b('Défaite ou temps écoulé : '), `vous perdez définitivement un seul soldat, quelle que soit la taille de l’escouade. Si plusieurs sont tombés, vous choisissez lequel ; les autres sont rapatriés sans XP. C’est valable au défi du jour, en survie et sur les nouveaux niveaux de campagne. Les ${SAFE_LEVELS} premiers niveaux et les niveaux déjà conquis ne tuent personne.`],
+              [b('Défaite ou temps écoulé : '), `vous perdez définitivement un seul soldat, quelle que soit la taille de l’escouade. Si plusieurs sont tombés, vous choisissez lequel ; les autres sont rapatriés avec une part de l’XP. C’est valable au défi du jour, en survie et sur les nouveaux niveaux de campagne. Les ${SAFE_LEVELS} premiers niveaux et les niveaux déjà conquis ne tuent personne.`],
               [b('Entraînement et simulation : '), 'il ne risque rien.'],
               [b('Chair à canon : '), 'tout soldat engagé est perdu, même en cas de victoire.'],
             ),
@@ -280,7 +280,7 @@ function sections(st: GameState): Section[] {
           body: [
             list(
               'Victoire : toute l’escouade gagne la même XP, soldats tombés compris. Les pertes coûtent seulement des étoiles.',
-              'Défaite : 40 % de l’XP normale pour les survivants (50 % à l’entraînement), rien pour les soldats tombés.',
+              `Défaite : 40 % de l’XP normale pour les survivants (50 % à l’entraînement), ${Math.round(DEFEAT_XP * 100)} % pour les soldats tombés puis rapatriés.`,
               `Niveau de campagne rejoué : ${Math.round(REPLAY_XP * 100)} % de l’XP de sa première victoire.`,
               'Vague de survie : 50 % de l’XP d’un niveau équivalent.',
               `Entraînement : ${TRAINING_PER_SOLDIER} gratuits par soldat, puis payants selon son niveau.`,

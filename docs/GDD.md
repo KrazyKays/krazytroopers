@@ -48,6 +48,7 @@ Un tutoriel guide la première partie, du premier tirage à la première victoir
 ## 7. Progression
 - La campagne débloque une mécanique à la fois (liste `UNLOCKS` de `data.ts`), jusqu'à la Forge mythique au niveau 30.
 - Un niveau de campagne rejoué rapporte 40 % de l'XP de sa première victoire (`REPLAY_XP`).
+- Une défaite n'est jamais stérile : un soldat tombé puis rapatrié garde 20 % de l'XP (`DEFEAT_XP`). En campagne et dans la Tour, le bilan propose l'action la plus utile avant de retenter (`advice.ts`).
 - Objectifs uniques à réclamer au QG, coffres d'étoiles, jauge de butin.
 - Filet de sécurité : 2 tirages offerts à un joueur sans soldat ni or.
 
