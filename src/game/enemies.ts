@@ -213,9 +213,9 @@ export function threatBudget(level: number): number {
  * Recale une armée sur le budget de son niveau. Sans cela, un ennemi de plus ou un tirage riche en Brutes
  * crée un mur isolé : la composition doit changer la manière de jouer un combat, pas sa difficulté.
  */
-function fitToBudget(units: BattleUnit[], level: number): BattleUnit[] {
+function fitToBudget(units: BattleUnit[], level: number, ease = 1): BattleUnit[] {
   const total = units.reduce((sum, u) => sum + threat(u), 0);
-  const k = threatBudget(level) / total;
+  const k = (threatBudget(level) * ease) / total;
   for (const u of units) {
     u.stats.maxHp *= k;
     u.stats.damage *= k;
@@ -234,11 +234,14 @@ function army(level: number, count: number, bosses: number, rng: Rng, mods: Army
   return units;
 }
 
+/** Part du budget des niveaux dont l'armée tirée est bien plus dure que sa menace calculée : murs de farm mesurés avec `playtest`. */
+const EASED_LEVELS: Record<number, number> = { 16: 0.9, 24: 0.87 };
+
 export function buildCampaignEnemies(level: number): BattleUnit[] {
   const doctrine = doctrineOf(level);
   // À deux ennemis pour tout le budget, le premier boss redevenait un mur
   const count = Math.max(Math.min(3, campaignEnemyCount(level)), Math.round(campaignEnemyCount(level) * (doctrine?.size ?? 1)));
-  return fitToBudget(army(level, count, isBossLevel(level) ? 1 : 0, mulberry32(level * 7919 + 13), {}, undefined, eliteCount(level), doctrine), level);
+  return fitToBudget(army(level, count, isBossLevel(level) ? 1 : 0, mulberry32(level * 7919 + 13), {}, undefined, eliteCount(level), doctrine), level, EASED_LEVELS[level]);
 }
 
 function makeBoss(level: number, index: number, m: number, mods: ArmyMods = {}): BattleUnit {
