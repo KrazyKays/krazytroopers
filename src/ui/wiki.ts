@@ -1,6 +1,6 @@
 import { BOSS_EVERY, campaignEnemyCount, COUNTER_BONUS, DAILY_MODIFIERS, DOCTRINES, ELITE_AFFIXES, eliteCount, ENEMY_TEMPLATES, specialDesc, TOWER_CURSE_EVERY, TOWER_CURSES, towerLevel } from '../game/enemies';
 import { BIOMES, CHAPTER_SIZE } from '../game/biomes';
-import { DEFEAT_XP, REPLAY_XP, TOWER_LEGENDARY_EVERY, TOWER_MYTHIC_EVERY, towerGold } from '../game/combat';
+import { DEFEAT_XP, REPLAY_XP, TOWER_LEGENDARY_EVERY, TOWER_MYTHIC_EVERY, towerGold, XP_BOOST, XP_BOOST_FULL_LEVEL } from '../game/combat';
 import { FIRST_PULL_RARITY } from '../game/roster';
 import { BOON_CHOICES, GREED_BONUS, MAX_MERCS, SURVIVAL_BOONS } from '../game/survival';
 import { TRAITS } from '../game/traits';
@@ -290,6 +290,7 @@ function sections(st: GameState): Section[] {
             list(
               'Victoire : toute l’escouade gagne la même XP, soldats tombés compris. Les pertes coûtent seulement des étoiles.',
               `Défaite : ${Math.round(DEFEAT_XP * 100)} % de l’XP pour toute l’escouade (50 % pour ceux restés debout à l’entraînement).`,
+              `Après le niveau ${BOSS_EVERY}, les combats rapportent de plus en plus d’XP : jusqu’à +${Math.round(XP_BOOST * 100)} % à partir du niveau ${XP_BOOST_FULL_LEVEL}. À l’entraînement, c’est le niveau moyen de l’escouade qui compte.`,
               `Niveau de campagne rejoué : ${Math.round(REPLAY_XP * 100)} % de l’XP de sa première victoire.`,
               'Vague de survie : 50 % de l’XP d’un niveau équivalent.',
               `Entraînement : ${TRAINING_PER_SOLDIER} gratuits par soldat, puis payants selon son niveau.`,

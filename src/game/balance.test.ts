@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseLoss, deathsAmong, estimateBattle, launchBattle } from './combat';
+import { campaignXp, trainingXp, XP_BOOST, chooseLoss, deathsAmong, estimateBattle, launchBattle } from './combat';
 import { PULL_COST, RESCUE_PULLS, SAFE_LEVELS, START_LOOT, LOOT_FIRST_CLEAR, LOOT_METER_MAX, WEAPONS_BY_ID } from './data';
 import { buildCampaignEnemies, threatBudget } from './enemies';
 import { PROFILES, playThrough } from './playtest';
@@ -150,6 +150,16 @@ describe('progression', () => {
 
   it('le premier niveau de campagne offre toujours une arme', () => {
     expect(START_LOOT + LOOT_FIRST_CLEAR).toBe(LOOT_METER_MAX);
+  });
+
+  it('l’XP monte plus vite après le premier boss, sans à-coup ni recul', () => {
+    expect(campaignXp(5)).toBe(60);
+    expect(campaignXp(10)).toBe(Math.round(95 * (1 + XP_BOOST)));
+    for (let level = 1; level < 60; level++) {
+      expect(campaignXp(level + 1)).toBeGreaterThan(campaignXp(level));
+      expect(campaignXp(level + 1) / campaignXp(level)).toBeLessThan(1.3);
+      expect(trainingXp(level + 1)).toBeGreaterThan(trainingXp(level));
+    }
   });
 
   it('la note de puissance classe les armes selon leur valeur en combat', () => {

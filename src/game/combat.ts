@@ -8,6 +8,7 @@ import {
   buildDailyEnemies,
   buildSimulationEnemies,
   buildSurvivalEnemies,
+  BOSS_EVERY,
   buildTrainingEnemies,
   COUNTER_BONUS,
   doctrineOf,
@@ -131,8 +132,17 @@ export type BattleLaunch =
   | { ok: true; units: BattleUnit[]; result: BattleResult; report: BattleReport }
   | { ok: false; error: string };
 
+/** Supplément d'XP une fois à plein, dans tous les modes : réglé avec `playtest` pour limiter les niveaux à rejouer. */
+export const XP_BOOST = 0.5;
+/** Niveau où il est à plein. Il commence après le premier boss, qui sinon tomberait presque sans résister. */
+export const XP_BOOST_FULL_LEVEL = 10;
+
+function xpGain(level: number): number {
+  return 1 + XP_BOOST * Math.min(1, Math.max(0, level - BOSS_EVERY) / (XP_BOOST_FULL_LEVEL - BOSS_EVERY));
+}
+
 export function trainingXp(avgLevel: number): number {
-  return Math.round(30 + 6 * avgLevel);
+  return Math.round(xpGain(avgLevel) * (30 + 6 * avgLevel));
 }
 
 export function trainingGold(avgLevel: number): number {
@@ -153,7 +163,7 @@ export function trainingFee(squad: readonly Soldier[]): number {
 }
 
 export function campaignXp(level: number): number {
-  return 25 + 7 * level;
+  return Math.round(xpGain(level) * (25 + 7 * level));
 }
 
 export function campaignGold(level: number, firstClear: boolean): number {
