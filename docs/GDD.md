@@ -35,7 +35,7 @@ Un tutoriel guide la première partie, du premier tirage à la première victoir
 - La force ennemie suit l'équipement attendu du joueur, qui monte progressivement jusqu'au niveau 14 (`FULL_GEAR_LEVEL`).
 - Du niveau 15 au 20, elle monte moins vite, au rythme réel des soldats (`SLOW_PACE`), puis reprend sa pente.
 - Un niveau de boss a le même budget de force que ses voisins : le boss prend sa part de l’armée, il ne s’y ajoute pas.
-- Les niveaux 12, 13, 16 et 24 ont un budget réduit de 8 %, 6 %, 10 % et 13 % (`EASED_LEVELS`) : leur armée est bien plus dure que sa force calculée.
+- Les niveaux 12, 13, 16, 24 et 28 ont un budget réduit de 8 %, 6 %, 10 %, 13 % et 4 % (`EASED_LEVELS`) : leur armée est bien plus dure que sa force calculée.
 
 ## 6. Modes
 | Mode | Déblocage (niveau de campagne) | Principe |
