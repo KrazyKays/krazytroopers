@@ -235,7 +235,7 @@ function army(level: number, count: number, bosses: number, rng: Rng, mods: Army
 }
 
 /** Part du budget des niveaux dont l'armée tirée est bien plus dure que sa menace calculée : murs de farm mesurés avec `playtest`. */
-const EASED_LEVELS: Record<number, number> = { 12: 0.92, 13: 0.94, 16: 0.9, 24: 0.87, 28: 0.96 };
+const EASED_LEVELS: Record<number, number> = { 12: 0.92, 13: 0.94, 16: 0.9, 24: 0.87, 28: 0.96, 30: 0.95 };
 
 export function buildCampaignEnemies(level: number): BattleUnit[] {
   const doctrine = doctrineOf(level);
