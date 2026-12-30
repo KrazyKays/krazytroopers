@@ -50,6 +50,7 @@ Un tutoriel guide la première partie, du premier tirage à la première victoir
 
 ## 7. Progression
 - La campagne débloque une mécanique à la fois (liste `UNLOCKS` de `data.ts`), jusqu'à la Forge mythique au niveau 30.
+- L'XP des combats reçoit un supplément qui monte de 0 au niveau 5 à +50 % au niveau 10 (`XP_BOOST`), dans tous les modes ; à l'entraînement, selon le niveau moyen de l'escouade.
 - Un niveau de campagne rejoué rapporte 40 % de l'XP de sa première victoire (`REPLAY_XP`).
 - Une défaite n'est jamais stérile : l'escouade garde 20 % de l'XP d'une victoire (`DEFEAT_XP`). En campagne et dans la Tour, le bilan propose l'action la plus utile avant de retenter (`advice.ts`).
 - Objectifs uniques à réclamer au QG, coffres d'étoiles, jauge de butin.
